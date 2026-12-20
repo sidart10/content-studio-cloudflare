@@ -1,0 +1,1335 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap");
+/* Review page kit: the one look for every working page this workspace makes for the creator (artifacts and local pages).
+   Source of truth; pages inline it with `python3 studio-plugin/lib/review_page.py build`. Do not copy values into a
+   page by hand. Rules and reasons: DESIGN.md beside this file. Look: "Catalog sleeve", default dark studio palette (it
+   replaced the cream paper, Newsreader and Terracotta earlier draft). Matte black, white type, one signal orange for
+   next, selected and new; Schibsted Grotesk for everything; labels in small tracked caps; square corners; platform
+   colours as square blocks. Token and class names are stable. The working pages are dark; data-theme="light" gives
+   a print-style light version for pages that ask for it. */
+:root {
+  --bg: #0c0c0c; --card: #161616; --ink: #f2f2f2; --quiet: #8f8f8f; --line: #2a2a2a; --line-strong: #444444; --field: #1c1c1c;
+  --accent: #ff5a1f; --accent-ink: #0c0c0c; --accent-soft: #2c1710;
+  --good: #4ccf7f; --good-soft: #10261a; --warn: #f2b33d; --warn-soft: #2a2110; --bad: #ff5d5d; --bad-soft: #2d1414;
+  /* A fourth state ("needs a look"), the highlight behind words that carry an open note, a video screen, and text on a filled colour */
+  --look: #b49cff; --look-soft: #1f1a33; --highlight: #5a3a10; --screen: #000000; --on-color: #0c0c0c;
+  --on-screen: #ffffff; --scrim: rgba(0, 0, 0, .78); /* text and shade over images and phone screens, same in both themes */
+  --shadow: 0 8px 28px rgba(0, 0, 0, .45);   /* only for things that float: drawer, toast, menus */
+  --f-title: "Schibsted Grotesk", -apple-system, "Segoe UI", sans-serif;
+  --f-body: "Schibsted Grotesk", -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "Schibsted Grotesk", -apple-system, "Segoe UI", sans-serif;   /* labels, counts, timecodes; no monospace. Tabular figures go on numbers only (.num, td.n): this face's tnum also widens commas and colons */
+  /* Platform colours: square blocks, dots and labels only (never body text) */
+  --p-youtube: #ff3b30; --p-shorts: #ff7a3d; --p-x: #f2f2f2; --p-linkedin: #3d7cff; --p-instagram: #d63aa0; --p-tiktok: #22c3b5; --p-threads: #9a9a9a;
+  /* Square world: nothing rounder than 4px; pills only for the toast */
+  --r-card: 4px; --r-item: 2px; --r-sm: 2px; --r-ctl: 2px; --r-pill: 2px;
+  --t-xs: 11px; --t-sm: 12.5px; --t-base: 14px; --t-md: 16px; --t-lg: 20px; --t-xl: 28px; --t-cat: 34px;
+  --w-page: 1240px; --w-read: 780px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #ffffff; --card: #f5f5f5; --ink: #0c0c0c; --quiet: #5f5f5f; --line: #e2e2e2; --line-strong: #bdbdbd; --field: #f0f0f0;
+  --accent: #d9430f; --accent-ink: #ffffff; --accent-soft: #fde9e1;
+  --good: #137a3e; --good-soft: #e3f3e9; --warn: #8a5a00; --warn-soft: #f8edd6; --bad: #c22b2b; --bad-soft: #fbe3e3;
+  --look: #5b3fb0; --look-soft: #ece6fb; --highlight: #fbe39a; --screen: #0c0c0c; --on-color: #ffffff;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .12); --p-x: #0c0c0c; color-scheme: light }
+
+* { box-sizing: border-box }
+html { background: var(--bg) }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--t-base)/1.5 var(--f-body); -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+::selection { background: var(--accent); color: var(--accent-ink) }
+* { scrollbar-color: var(--line-strong) transparent }
+.page { max-width: var(--w-page); margin: 0 auto; padding-block: clamp(20px, 4vw, 36px) 80px; display: grid; gap: 28px }
+.page.read { max-width: var(--w-read) }
+
+/* Header: wordmark title, one line of meta. .eyebrow is kept for old pages and now reads as a plain caps label */
+.kit-head { display: grid; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line) }
+.eyebrow, .caps { font: 600 var(--t-xs)/1.2 var(--f-body); color: var(--quiet); text-transform: uppercase; letter-spacing: .14em }
+h1, .title { font: 800 clamp(26px, 4vw, 34px)/1.05 var(--f-title); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+h2 { font: 700 var(--t-lg)/1.2 var(--f-title); letter-spacing: -.01em; margin: 0; text-wrap: balance }
+.meta, .quiet { color: var(--quiet); font-size: var(--t-sm) }
+.lede { margin: 0; max-width: 64ch; color: var(--quiet); font-size: var(--t-md); line-height: 1.55 }
+
+/* Toolbar: tabs and filters in tracked caps; the active one is white with a signal-orange underline */
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center }
+.toolbar button, .pillbtn { font: 600 12px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; padding: 10px 0 8px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--quiet); cursor: pointer;
+  display: inline-flex; gap: 8px; align-items: center; transition: color .15s, border-color .15s }
+.toolbar button:hover, .pillbtn:hover { color: var(--ink) }
+.toolbar button[aria-pressed="true"], .toolbar button.on { color: var(--ink); border-bottom-color: var(--accent) }
+.count { font: 600 var(--t-xs) var(--f-body); color: var(--quiet); font-variant-numeric: tabular-nums; letter-spacing: .04em }
+
+/* Cards and lists: flat surfaces separated by hairlines, no shadows */
+.stack { display: grid; gap: 16px }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: clamp(16px, 2.4vw, 22px);
+  display: grid; gap: 14px; min-width: 0 }
+.card-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; justify-content: space-between }
+.card-head h2 { flex: 1 1 300px; min-width: 0 }
+.divider { border-top: 1px solid var(--line); padding-top: 16px }
+.empty { border: 1px dashed var(--line-strong); border-radius: var(--r-card); padding: 28px; color: var(--quiet); text-align: center; font: 500 15px/1.5 var(--f-body) }
+
+/* Tags: small square labels in caps. State tags carry a word as well as a colour */
+.tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.tag { font: 600 10.5px/1 var(--f-body); text-transform: uppercase; letter-spacing: .12em; padding: 5px 7px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong); color: var(--quiet); background: transparent; white-space: nowrap }
+.tag.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent }
+.tag.good { background: var(--good-soft); color: var(--good); border-color: transparent }
+.tag.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent }
+.tag.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent }
+
+/* Text: evidence lists and quotes */
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--quiet); font-size: 14px; line-height: 1.5 }
+.list li { padding-left: 16px; position: relative }
+.list li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; background: var(--line-strong) }
+.quote { margin: 0; padding: 2px 0 2px 14px; border-left: 1px solid var(--accent); color: var(--ink); font: 500 16px/1.5 var(--f-body); max-width: 64ch }
+a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; word-break: break-word }
+a:hover { color: var(--accent) }
+
+/* Controls */
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.btn { font: 600 12px/1 var(--f-body); letter-spacing: .1em; text-transform: uppercase; padding: 11px 14px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; transition: background .15s, color .15s, border-color .15s }
+.btn:hover { border-color: var(--ink) }
+.btn:disabled { opacity: .45; cursor: not-allowed }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink) }
+.btn.primary:hover { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+.btn.good { background: var(--good-soft); border-color: transparent; color: var(--good) }
+.btn.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn) }
+.btn.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad) }
+.btn.good[aria-pressed="true"] { background: var(--good); color: var(--on-color) }
+.btn.warn[aria-pressed="true"] { background: var(--warn); color: var(--on-color) }
+.btn.bad[aria-pressed="true"] { background: var(--bad); color: var(--on-color) }
+textarea, select, input[type="text"], input[type="search"] { font: 14px var(--f-body); color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; transition: border-color .15s }
+/* Select: a quiet caps control with a drawn chevron */
+select { appearance: none; -webkit-appearance: none; cursor: pointer; padding: 8px 32px 8px 12px;
+  font: 600 12px/1.2 var(--f-body); letter-spacing: .08em; text-transform: uppercase; background-color: transparent; border-color: var(--line-strong);
+  background-image: linear-gradient(45deg, transparent 50%, var(--quiet) 50%), linear-gradient(135deg, var(--quiet) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat }
+select:hover { border-color: var(--ink) }
+select option { background: var(--card); color: var(--ink) }
+/* Notes field: borderless until used, so an empty note doesn't read as an empty box */
+textarea { width: 100%; min-height: 40px; resize: vertical; line-height: 1.5; border-color: transparent }
+textarea:hover { border-color: var(--line) }
+:is(textarea, select, input):focus { outline: none; border-color: var(--accent) }
+:is(button, a, summary, [role=button], [tabindex="0"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+::placeholder { color: var(--quiet); opacity: 1 }
+details > summary { cursor: pointer; font: 600 var(--t-xs) var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--quiet); list-style-position: inside }
+details > summary:hover { color: var(--ink) }
+.status { color: var(--quiet); font-size: var(--t-sm); margin: 0 }
+table { width: 100%; border-collapse: collapse; background: transparent; font-size: 14px }
+td.n, th.n { font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font: 600 var(--t-xs) var(--f-body); text-transform: uppercase; letter-spacing: .14em; color: var(--quiet); border-bottom-color: var(--line-strong) }
+.scroll-x { overflow-x: auto }
+.num { font-variant-numeric: tabular-nums }
+/* Item: the one card for a single thing (an idea, a project, a post) wherever it appears; opens on click */
+.item { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-item); padding: 12px; display: grid; gap: 8px; min-width: 0;
+  color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s ease-out, background .15s ease-out }
+.item:hover { border-color: var(--line-strong); background: var(--field) }
+.item h4 { margin: 0; font: 600 var(--t-md)/1.3 var(--f-title); text-wrap: pretty }
+.item .sub { margin: 0; font-size: var(--t-sm); color: var(--quiet); line-height: 1.45 }
+.item .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--t-sm); color: var(--quiet) }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+
+/* Catalogue number: the big identifier on a catalogue row (VID 01, SHT 05), with a small caps line under it */
+.catno { font: 800 var(--t-cat)/1 var(--f-title); letter-spacing: -.02em; white-space: nowrap }
+.catno small { display: block; margin-top: 6px; font: 600 10.5px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--quiet) }
+/* Strip: one square block per platform; filled = live there, outlined = not there yet, dashed = scheduled */
+.strip { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 22px; gap: 3px; height: 18px }
+.strip i { background: var(--c, var(--quiet)) }
+.strip i.no { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong) }
+.strip i.sched { background: transparent; outline: 1px dashed var(--c, var(--quiet)); outline-offset: -1px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--t-sm); color: var(--quiet) }
+.legend span { display: inline-flex; gap: 6px; align-items: center }
+.legend i { width: 10px; height: 10px; background: var(--c) }
+/* Signal box: the one thing that's next, outlined in the signal colour */
+.signal { border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 14px 16px; display: grid; gap: 4px }
+.signal .caps { color: var(--accent) }
+.signal b { font: 800 var(--t-lg)/1.2 var(--f-title); letter-spacing: -.01em }
+
+@media (max-width: 760px) { button, .btn, .pick, .chip, .toolbar button, .pillbtn, .iconbtn, .linkbtn, select { min-height: 44px } .catno { font-size: var(--t-xl) } }
+
+/* Toast: a short confirmation that disappears; pages show and hide it with display */
+.toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: none;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: var(--r-sm); font: 600 var(--t-sm) var(--f-body); box-shadow: var(--shadow) }
+.toast.on { display: block }
+kbd { font: 600 11px var(--f-body); background: var(--field); border: 1px solid var(--line); border-radius: 2px; padding: 0 4px }
+
+/* Pick: a small toggle chip for choosing several options at once (formats, platforms); pressed = filled */
+.pick { font: 600 11.5px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong); background: transparent; color: var(--quiet); cursor: pointer; transition: background .15s, color .15s, border-color .15s }
+.pick:hover { border-color: var(--ink); color: var(--ink) }
+.pick[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+
+/* Meter: a labelled score bar (0 to 100) for ranked signals; the number is always shown beside the bar */
+.meters { display: grid; gap: 8px }
+.meter { display: grid; grid-template-columns: minmax(110px, 160px) 1fr 34px; gap: 10px; align-items: center; font-size: var(--t-sm); color: var(--quiet) }
+.meter .bar { height: 6px; background: var(--line); overflow: hidden }
+.meter .bar > span { display: block; height: 100%; background: var(--ink) }
+.meter .val { font: 600 12px var(--f-body); text-align: right; color: var(--ink); font-variant-numeric: tabular-nums }
+/* Score: a large figure for the one number a card is ranked by */
+.score { font: 800 40px/1 var(--f-title); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums }
+.score small { font: 600 11px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--quiet); margin-left: 4px }
+[hidden] { display: none !important }
+/* Layout: one fixed shell (name, four tabs) over a wide working column; each tab is a view of the same database. */
+.studio { max-width: 1180px; margin: 0 auto; padding-block: clamp(20px, 4vw, 40px) 96px; padding-inline: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0 }   /* the kit's body already gives the 16px gutter */
+.shell { display: grid; gap: 14px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px 10px; border-bottom: 1px solid var(--line) }
+.shell .row1 { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; justify-content: space-between }
+.shell h1 { margin: 0; font: 800 20px/1 var(--f-title); letter-spacing: .04em; text-transform: uppercase }
+.shell .facts { font: 600 var(--t-xs) var(--f-body); color: var(--quiet); letter-spacing: .14em; text-transform: uppercase }
+.nav { position: relative; display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none }
+.nav button { font: 600 12px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--quiet); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 0 8px; cursor: pointer; white-space: nowrap }
+.nav button:hover { color: var(--ink) }
+.nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent) }
+.nav button .count { margin-left: 6px }
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0 }
+.view-head { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; justify-content: space-between }
+.view-head h2 { margin: 0; font: 800 var(--t-xl)/1.1 var(--f-title); letter-spacing: -.02em }
+.view-head p { margin: 4px 0 0; color: var(--quiet); font-size: var(--t-base); max-width: 62ch }
+.dot { width: 8px; height: 8px; border-radius: 0; display: inline-block; flex: none; background: var(--quiet) }
+.plat { display: inline-flex; align-items: center; gap: 6px; font: 500 var(--t-sm) var(--f-mono); letter-spacing: .04em; color: var(--quiet); text-transform: uppercase }
+.section-title { font: 500 var(--t-sm) var(--f-mono); text-transform: uppercase; letter-spacing: .12em; color: var(--quiet); margin: 6px 0 -6px }
+
+/* Ideas */
+.subnav { margin-top: -6px }
+.topic .head { display: flex; gap: 18px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap }
+.topic .head > div:first-child { flex: 1 1 320px; min-width: 0 }
+.topic .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px }
+.topic .posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--t-base) }
+.topic .posts .m { font: 600 var(--t-xs) var(--f-mono); color: var(--quiet) }
+.label { font: 500 var(--t-xs)/1 var(--f-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--quiet) }
+
+/* Calendar */
+.cal-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between }
+.month-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0 }
+.month-nav h3 { margin: 0 8px; font: 700 var(--t-lg) var(--f-title); min-width: min(9.5em, 100%); text-align: center }
+.iconbtn { width: 36px; height: 36px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; font: 500 var(--t-md) var(--f-body); display: grid; place-items: center }
+.iconbtn:hover { border-color: var(--quiet) }
+.month { border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--card) }
+.month .dow, .month .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) }
+.month .dow span { font: 500 var(--t-xs) var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--quiet); padding: 10px 10px 8px; border-bottom: 1px solid var(--line) }
+.day { min-height: 118px; padding: 8px 8px 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.week .day:last-child { border-right: 0 }
+.week:last-child .day { border-bottom: 0 }
+.day.out { background: var(--field) }
+.day.out .n { opacity: .8 }
+.day .n { font: 500 var(--t-sm) var(--f-mono); color: var(--quiet); font-variant-numeric: tabular-nums; margin-bottom: 2px }
+.day.today .n { color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: 2px 6px; align-self: flex-start }
+.chip { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; font: 500 var(--t-sm)/1.25 var(--f-body); color: var(--ink); background: var(--field); border: 1px solid transparent; border-radius: var(--r-sm); padding: 5px 7px; cursor: pointer; min-width: 0 }
+.chip span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.chip:hover { border-color: var(--quiet) }
+.chip.posted { background: var(--field); border-color: transparent }
+.chip.scheduled { border: 1px solid var(--line-strong); background: transparent }
+.chip.planned { border: 1px dashed var(--quiet); background: transparent }
+.chip.more { color: var(--ink); background: transparent; padding-left: 4px; text-decoration: underline; text-decoration-color: var(--line-strong) }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--t-sm); color: var(--quiet) }
+.legend .chip { width: auto; cursor: default; pointer-events: none }
+.agenda { display: none; gap: 14px }
+.agenda .dayrow { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding-top: 12px; border-top: 1px solid var(--line) }
+.agenda .dayrow b { font: 700 var(--t-lg)/1 var(--f-title); display: block }
+.agenda .dayrow small { font: 500 var(--t-xs) var(--f-mono); color: var(--quiet); text-transform: uppercase; letter-spacing: .08em }
+.agenda .dayrow .chips { display: grid; gap: 6px; min-width: 0 }
+@media (max-width: 760px) { .month { display: none } .agenda { display: grid } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 14px }
+.tile { display: grid; gap: 8px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px; cursor: pointer; color: var(--ink); font: inherit; min-width: 0 }
+.tile:hover { border-color: var(--line-strong); background: var(--field) }
+.tile .thumb { aspect-ratio: 4 / 3; border-radius: var(--r-sm); background: var(--field); overflow: hidden; display: grid; place-items: center; color: var(--quiet); font: 500 var(--t-xs) var(--f-mono) }
+.tile .thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.tile .tt { font: 700 var(--t-base)/1.3 var(--f-title); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.tile .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+
+/* In production */
+.board-wrap { overflow-x: auto; padding-bottom: 6px }
+.board { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(170px, 1fr)); gap: 12px; min-width: min-content }
+.col { background: var(--field); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; display: grid; gap: 10px; align-content: start; min-height: 160px }
+.col h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font: 500 var(--t-sm) var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--quiet) }
+.pcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-item); padding: 12px; display: grid; gap: 8px; min-width: 0 }
+.pcard .thumb { aspect-ratio: 16 / 9; border-radius: var(--r-sm); overflow: hidden; background: var(--field) }
+.pcard .thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.pcard h4 { margin: 0; font: 700 var(--t-md)/1.3 var(--f-title) }
+.pcard, .pub .cover, .pub h3.open { cursor: pointer }
+.pcard:hover { border-color: var(--line-strong) }
+.pub h3.open:hover { color: var(--accent) }
+.files { display: grid; gap: 8px }
+.ptable.cov td { padding: 7px 6px; font-size: var(--t-sm) } .ptable.cov thead td { color: var(--quiet); font: 500 var(--t-xs) var(--f-mono); text-transform: uppercase; letter-spacing: .06em; border-top: 0 }
+.files details, .files .f { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-item); padding: 9px 12px; font-size: var(--t-base); min-width: 0 }
+.files summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px }
+.files .path { font: 400 var(--t-xs) var(--f-mono); color: var(--quiet); overflow-wrap: anywhere }
+.files pre { white-space: pre-wrap; font: 400 var(--t-sm)/1.5 var(--f-body); margin: 8px 0 0; max-height: 360px; overflow-y: auto }
+.pcard .ph { font-size: var(--t-sm); color: var(--quiet) }
+.steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px }
+.steps i { height: 4px; border-radius: var(--r-sm); background: var(--line) }
+.steps i.on { background: var(--ink) }
+@media (max-width: 760px) { .board { grid-template-columns: 1fr; min-width: 0 } }
+
+/* Published */
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.total { background: transparent; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 14px 16px; display: grid; gap: 6px; cursor: pointer }
+.total:last-child { border-right: 0 }
+.total:hover { background: var(--card) }
+.total b { font: 800 var(--t-xl)/1 var(--f-title); letter-spacing: -.02em }
+.total span { font-size: var(--t-sm); color: var(--quiet) }
+.pub { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: start }
+.pub .cover { border-radius: var(--r-item); overflow: hidden; background: var(--field); aspect-ratio: 16 / 9 }
+.pub .cover.v { aspect-ratio: 9 / 16; max-width: 140px }
+.pub .cover img { width: 100%; height: 100%; object-fit: cover; display: block }
+.pub h3 { margin: 0; font: 700 var(--t-lg)/1.25 var(--f-title) }
+.ptable { width: 100%; border-collapse: collapse; font-size: var(--t-base) }
+.ptable td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); vertical-align: middle }
+.ptable td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.ptable .linkbtn { font: 600 var(--t-sm) var(--f-body); color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; background: none; border: 0; cursor: pointer; padding: 0 }
+@media (max-width: 640px) { .pub { grid-template-columns: 1fr } .pub .cover { max-width: 320px } .ptable .hide-s { display: none } }
+
+/* Preview drawer */
+.backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 20; opacity: .55 }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(480px, 100%); background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow); overflow-y: auto;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) 18px; display: grid; grid-auto-rows: max-content; gap: 18px; align-content: start }
+.drawer .dh { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.facts-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: var(--t-base); margin: 0 }
+.facts-list dt { color: var(--quiet) }
+.facts-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere }
+
+/* Platform frames: each post drawn the way it looks on its platform */
+.frame { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; color: var(--ink) }
+.fx { padding: 14px 16px 10px; display: grid; grid-template-columns: 42px 1fr; gap: 0 10px }
+.av { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--field); flex: none }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block }
+.fx .who { font-size: var(--t-base); display: flex; gap: 5px; flex-wrap: wrap; align-items: baseline }
+.fx .who b { font-weight: 700 }
+.fx .who span { color: var(--quiet) }
+.ftext { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 var(--t-base)/1.45 var(--f-body); margin: 4px 0 10px }
+.ftext a { color: var(--ink) }
+.ftext.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line }
+.more { background: none; border: 0; padding: 0; color: var(--quiet); font: 600 var(--t-base) var(--f-body); cursor: pointer }
+.fmedia { border: 1px solid var(--line); border-radius: var(--r-item); overflow: hidden; background: var(--field) }
+.fmedia img { width: 100%; display: block; object-fit: cover }
+.facts-bar { display: flex; justify-content: space-between; color: var(--quiet); font: 500 var(--t-sm) var(--f-body); padding: 10px 2px 4px; font-variant-numeric: tabular-nums }
+.facts-bar span { display: inline-flex; gap: 5px; align-items: center }
+.facts-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7 }
+.li { padding: 14px 16px 6px }
+.li .head { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; margin-bottom: 10px }
+.li .head .av { width: 48px; height: 48px }
+.li .head b { font-size: var(--t-base); display: block }
+.li .head span { font-size: var(--t-sm); color: var(--quiet); display: block; line-height: 1.35 }
+.li .fmedia { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -16px }
+.li .react { display: flex; justify-content: space-between; font-size: var(--t-sm); color: var(--quiet); padding: 8px 0; border-bottom: 1px solid var(--line) }
+.li .acts { display: flex; justify-content: space-around; padding: 6px 0; font: 600 var(--t-sm) var(--f-body); color: var(--quiet) }
+.slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0; scrollbar-width: thin }
+.slides img { scroll-snap-align: start; flex: 0 0 100%; width: 100%; display: block }
+.slides-count { font: 500 var(--t-xs) var(--f-mono); color: var(--quiet); padding: 6px 0 0; text-align: center }
+.ig { padding-bottom: 12px }
+.ig .top { display: flex; align-items: center; gap: 10px; padding: 10px 12px }
+.ig .top .av { width: 32px; height: 32px }
+.ig .top b { font-size: var(--t-base) }
+.ig .sq { aspect-ratio: 4 / 5; background: var(--field); overflow: hidden }
+.ig .sq img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ig .sq .slides { height: 100% }
+.ig .sq .slides img { height: 100%; object-fit: cover }
+.ig .acts { display: flex; gap: 14px; padding: 10px 12px 4px }
+.ig .acts svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.7 }
+.ig .cap { padding: 2px 12px; font-size: var(--t-base); line-height: 1.4 }
+.ig .cap .ftext { margin: 0; font-size: var(--t-base) }
+.phone { position: relative; aspect-ratio: 9 / 16; width: 100%; max-width: 300px; margin: 0 auto; border-radius: var(--r-card); overflow: hidden; background: var(--screen); border: 6px solid var(--screen) }
+.phone img { width: 100%; height: 100%; object-fit: cover; display: block }
+.phone .ov { position: absolute; inset: auto 0 0 0; padding: 60px 54px 14px 12px; background: linear-gradient(transparent, var(--scrim)); color: var(--on-screen); font-size: var(--t-sm); line-height: 1.4 }
+.phone .ov b { display: block; margin-bottom: 4px; font-size: var(--t-sm) }
+.phone .ov p { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.phone .rail { position: absolute; right: 8px; bottom: 70px; display: grid; gap: 14px; justify-items: center; color: var(--on-screen); font: 600 var(--t-xs) var(--f-body) }
+.phone .rail svg { width: 26px; height: 26px; fill: none; stroke: var(--on-screen); stroke-width: 1.7 }
+.phone .badge { position: absolute; top: 10px; left: 10px; font: 600 var(--t-xs) var(--f-body); color: var(--on-screen); background: var(--scrim); border-radius: var(--r-sm); padding: 4px 7px }
+.yt { padding: 0 0 12px }
+.yt .th { position: relative; aspect-ratio: 16 / 9; background: var(--field) }
+.yt .th img { width: 100%; height: 100%; object-fit: cover; display: block }
+.yt .row { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 12px 12px 0 }
+.yt .row .av { width: 36px; height: 36px }
+.yt h4 { margin: 0; font: 600 var(--t-md)/1.35 var(--f-body) }
+.yt .sub { font-size: var(--t-sm); color: var(--quiet); margin-top: 3px }
+.noimg { display: grid; place-items: center; min-height: 140px; height: 100%; color: var(--quiet); font: 500 var(--t-xs) var(--f-mono); text-align: center; padding: 12px }
+.copybtn { justify-self: start }
+.howto summary { cursor: pointer; color: var(--quiet); font-size: var(--t-base) }
+
+/* Everything opens: rows, cards, days and tiles share one hover and focus language */
+
+.day.has:hover { background: var(--field) }
+:is(.item, .pcard, .total, .urow, .tile, tr, .day, .chip, .linkbtn):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.total { font: inherit; color: var(--ink); text-align: left }
+.dtitle { margin: 0; font: 700 var(--t-lg)/1.25 var(--f-title) }
+.topic.in-drawer { display: grid; gap: 16px }
+.topic.in-drawer .grid { grid-template-columns: 1fr }
+.chip .dots, .urow .dots { display: inline-flex; gap: 3px; flex: none }
+.chip .tm { font: 500 var(--t-xs) var(--f-mono); color: var(--quiet); font-variant-numeric: tabular-nums; flex: none }
+
+/* Calendar with the unscheduled list beside it */
+.cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start }
+.unsched { display: grid; gap: 10px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding-right: 2px }
+.unsched .section-title { margin: 0 }
+.urow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-item); padding: 8px; color: var(--ink); font: inherit; cursor: pointer }
+.urow:hover { border-color: var(--quiet) }
+.urow .uth { width: 52px; aspect-ratio: 1; border-radius: var(--r-sm); background: var(--field); overflow: hidden }
+.urow .uth img { width: 100%; height: 100%; object-fit: cover; display: block }
+.urow .ub { display: grid; gap: 3px; min-width: 0 }
+.urow .tt { font: 700 var(--t-base)/1.3 var(--f-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.urow .sub { font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-width: 760px) { .cal-bar > * { min-width: 0; max-width: 100% } #platFilter, #filters, #typeFilters, #audFilters, #tagFilters .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none } :is(#platFilter, #filters, #typeFilters, #audFilters, #tagFilters .toolbar) button { flex: none } }
+.more-filters #tagFilters { gap: 12px; margin-top: 12px }
+.more-filters .tag-set { display: grid; gap: 6px }
+/* Phone (the creator, 2026-10-19: "the top bar hovers up and down" in the Claude app): the app moves its own bars while you scroll,
+   so a sticky header jumps with them. On phones the header scrolls away with the page and a tab change goes back to the top. */
+@media (max-width: 760px) { .shell { position: static; padding-block: 4px 0 } .shell .facts { letter-spacing: .08em } .nav { gap: 20px; margin-inline: -16px; padding-inline: 16px } }
+@media (max-width: 1100px) { .cal-wrap { grid-template-columns: 1fr } .unsched { position: static; max-height: none } }
+
+/* Placeholder cover: the title on the kit's field, for work with no thumbnail yet */
+.ph-card { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px 12px; background: var(--field); color: var(--ink) }
+.ph-card.ph-min { justify-content: center; align-items: center }
+.ph-kind, .ph-note { font: 500 var(--t-xs) var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--quiet) }
+.ph-title { font: 700 var(--t-md)/1.25 var(--f-title); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.pcard .thumb, .pub .cover { display: block }
+.dcover { border-radius: var(--r-item); overflow: hidden; background: var(--field); aspect-ratio: 16 / 9 }
+.dcover.v { aspect-ratio: 9 / 16; max-width: 220px }
+.dcover img { width: 100%; height: 100%; object-fit: cover; display: block }
+
+/* Analytics */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden }
+.kpi { display: grid; gap: 6px; padding: 16px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0 }
+.kpi b { font: 800 var(--t-xl)/1 var(--f-title); letter-spacing: -.02em }
+.kpi span { font-size: var(--t-sm); color: var(--quiet); line-height: 1.35 }
+.ana-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+@media (max-width: 860px) { .ana-grid { grid-template-columns: 1fr } }
+.ana-card { display: grid; gap: 14px; min-width: 0 }
+.ana-card .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.ana-card .card-head h2 { margin: 0; font: 700 var(--t-lg) var(--f-title) }
+.hbars { display: grid; gap: 12px }
+.hbar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 64px; grid-template-rows: auto auto; gap: 2px 12px; align-items: center }
+.hbar .track { height: 10px; border-radius: 0; background: var(--field); overflow: hidden }
+.hbar .fill { display: block; height: 100% }
+.hbar .hv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500 }
+.hbar .hm { grid-column: 2 / 4; font-size: var(--t-sm) }
+.trend { width: 100%; height: auto; display: block }
+.trend .axis { stroke: var(--line); stroke-width: 1 }
+.trend .ln { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
+.trend .pt { fill: var(--bg); stroke: var(--ink); stroke-width: 2 }
+.trend .tx { fill: var(--quiet); font: 500 var(--t-xs) var(--f-mono) }
+.trend .tx.strong { fill: var(--ink) }
+.ptable.ana thead td { color: var(--quiet); font: 500 var(--t-xs) var(--f-mono); letter-spacing: .06em; text-transform: uppercase; border-top: 0 }
+.ptable .num, .ptable td.n { font-variant-numeric: tabular-nums }
+.pt-title { font-weight: 500 }
+.xu { font-weight: 600; font-variant-numeric: tabular-nums }
+.xu.hi { color: var(--good) }
+.xu.lo { color: var(--quiet) }
+
+/* Ideas board: one column per route, lanes inside, one item per idea */
+.ideas-board { grid-template-columns: repeat(var(--cols, 3), minmax(240px, 1fr)) }
+.col-note { margin: -4px 0 0; font-size: var(--t-sm); color: var(--quiet) }
+.lane-group { display: grid; gap: 8px }
+.lane-group h5, .lane-group summary { margin: 4px 0 0; display: flex; justify-content: space-between; align-items: baseline; font: 500 var(--t-xs) var(--f-body); letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); cursor: default }
+.lane-group summary { cursor: pointer; list-style: none }
+.lane-group summary::-webkit-details-marker { display: none }
+.lane-list { display: grid; gap: 8px }
+.lane-group[open] .lane-list { margin-top: 8px }
+.idea-item .score { font: 700 var(--t-lg)/1 var(--f-title); color: var(--ink) }
+@media (max-width: 760px) { .ideas-board { grid-template-columns: 1fr; min-width: 0 } }
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); column-gap: 32px; border-bottom: 1px solid var(--line) }
+.item-grid.one { grid-template-columns: minmax(0, 1fr) }
+.idea-row.nonum { grid-template-columns: minmax(0, 1fr); padding-left: 4px }
+.item-grid .empty { grid-column: 1 / -1 }
+#status.toast { z-index: 30 }
+/* Ideas run bar: when the research run last ran, when it runs next, and a button that asks the Mac to run it now */
+.runbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.runbar .rinfo { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: var(--t-sm); color: var(--quiet) }
+.runbar .rinfo b { color: var(--ink); font-weight: 600 }
+.runbar .late { color: var(--warn) }
+/* Ideas slate: three route lists on the ground, lanes as caps heads, each idea a row with its priority in the number slot */
+.ideas-board { gap: 32px }
+.icol { background: transparent; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 12px 0 0; gap: 8px; min-height: 0 }
+.icol h3 { color: var(--ink); font: 700 var(--t-md) var(--f-title); letter-spacing: 0; text-transform: none }
+.icol h3 .num { font: 600 var(--t-sm) var(--f-body); color: var(--quiet) }
+.icol .lane-group { gap: 0 } .icol .lane-group h5, .icol .lane-group summary { margin: 14px 0 4px; letter-spacing: .14em; font-weight: 600 }
+.icol .lane-list { gap: 0 }
+.idea-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: start; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 8px 12px 0; cursor: pointer }
+.idea-row:hover { background: var(--card) }
+.idea-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.idea-row .isc { display: grid; gap: 4px; justify-items: start; padding-left: 4px }
+.idea-row .isc b { font: 800 var(--t-xl)/1 var(--f-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.idea-row .isc small { font: 600 9.5px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--quiet) }
+.idea-row .ibar { display: block; width: 40px; height: 3px; background: var(--line-strong) }
+.idea-row .ibar i { display: block; height: 100%; background: var(--ink) }
+.idea-row .ib { display: grid; gap: 4px; min-width: 0 }
+.idea-row .it { font: 600 var(--t-md)/1.3 var(--f-title); text-wrap: pretty }
+.idea-row .sub { font-size: var(--t-sm); color: var(--quiet); line-height: 1.45 }
+.tag.strong { color: var(--ink); border-color: var(--ink) }
+.idea-row .ifoot { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--t-sm); margin-top: 2px }
+/* Analytics: sections divided by hairlines, no boxes; per-platform rows shared by views and followers */
+.ana-sec { display: grid; gap: 12px; align-content: start; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line-strong) }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 32px }
+.sec-head .section-title { margin: 0 }
+.sec-head .quiet { font-size: var(--t-sm) }
+.ana-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: start }
+@media (max-width: 860px) { .ana-two { grid-template-columns: 1fr } }
+.prows { display: grid }
+.prow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "b n v" "b n c"; column-gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.prow.bar { grid-template-areas: "b n v" ". t t" }
+.prow .pb { grid-area: b; width: 22px; height: 18px; background: var(--c); align-self: start; margin-top: 2px }
+.prow .pn { grid-area: n; font-weight: 600 } .prow .pn small { display: block; font-weight: 400; font-size: var(--t-sm); color: var(--quiet) }
+.prow .pv { grid-area: v; font: 800 var(--t-lg)/1 var(--f-title); text-align: right; font-variant-numeric: tabular-nums }
+.prow .pc { grid-area: c; font-size: var(--t-sm); color: var(--quiet); text-align: right }
+.prow .track { grid-area: t; height: 6px; background: var(--field); margin-top: 8px } .prow .fill { display: block; height: 100% }
+.note { margin: 0; font-size: var(--t-sm) }
+#analytics .ptable thead td { border-bottom: 1px solid var(--line-strong) }
+#analytics .ptable tr[data-row], #analytics .ptable tr[data-proj] { cursor: pointer }
+#analytics .ptable tbody tr:hover td { background: var(--card) }
+
+/* Published catalogue: catalogue number, title, platform strip, views; the next release beside it */
+.pub-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start }
+.cat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.sleeve { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto 96px; gap: 20px; align-items: center; padding: 14px 8px; border-top: 1px solid var(--line); cursor: pointer }
+.sleeve:last-child { border-bottom: 1px solid var(--line) }
+.sleeve:hover { background: var(--card) }
+.sleeve:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.sleeve h3 { margin: 0 0 3px; font: 600 var(--t-md)/1.3 var(--f-title) }
+.sleeve .st { min-width: 0 } .sleeve .st .quiet { font-size: var(--t-sm) }
+.sv { font: 800 var(--t-lg)/1 var(--f-title); text-align: right; font-variant-numeric: tabular-nums }
+.sv small { display: block; margin-top: 4px; font: 600 10.5px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--quiet) }
+.sv.new { color: var(--accent); font-size: 12px; letter-spacing: .14em; text-transform: uppercase }
+.signal.item { background: transparent; text-align: left }
+.signal.item:hover { background: var(--accent-soft) }
+.rel { display: grid }
+.relrow { display: grid; grid-template-columns: 56px 56px minmax(0, 1fr); gap: 8px; align-items: baseline; text-align: left; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: var(--t-sm); cursor: pointer }
+.relrow:hover .rt { text-decoration: underline; text-decoration-color: var(--accent) }
+.relrow .rt { color: var(--ink); text-transform: none; letter-spacing: 0; font-family: var(--f-body) }
+@media (max-width: 960px) { .pub-wrap { grid-template-columns: 1fr } }
+@media (max-width: 640px) { .sleeve { grid-template-columns: 76px minmax(0, 1fr) 64px; gap: 12px } .sleeve .strip { grid-column: 2 / 4; grid-row: 2 } .sleeve .catno { font-size: 20px } }
+</style>
+
+<main class="studio">
+  <header class="shell">
+    <div class="row1"><h1>Studio</h1><span class="facts" id="facts">Loading…</span></div>
+    <nav class="nav" role="tablist" aria-label="Studio">
+      <button role="tab" id="tab-ideas" data-t="ideas" aria-controls="ideas">Ideas<span class="count" id="cIdeas"></span></button>
+      <button role="tab" id="tab-picked" data-t="picked" aria-controls="picked">Picked<span class="count" id="cPicked"></span></button>
+      <button role="tab" id="tab-calendar" data-t="calendar" aria-controls="calendar">Calendar<span class="count" id="cCal"></span></button>
+      <button role="tab" id="tab-make" data-t="make" aria-controls="make">Make<span class="count" id="cMake"></span></button>
+      <button role="tab" id="tab-production" data-t="production" aria-controls="production">In production<span class="count" id="cProd"></span></button>
+      <button role="tab" id="tab-published" data-t="published" aria-controls="published">Published<span class="count" id="cPub"></span></button>
+      <button role="tab" id="tab-analytics" data-t="analytics" aria-controls="analytics">Analytics</button>
+    </nav>
+  </header>
+
+  <section class="view" id="ideas" role="tabpanel" aria-labelledby="tab-ideas" hidden>
+    <div class="view-head"><div><h2>Ideas</h2><p>New ideas from the Monday and Thursday research runs, waiting for your call. Open one and choose Make, Later or No; Make moves it to Picked.</p></div>
+      <button class="btn" data-goto-tab="picked" id="toPicked"></button></div>
+    <div class="runbar" id="runBar"></div>
+    <div class="stack">
+      <h3 class="section-title" id="topicsLabel" hidden>This week's topics</h3>
+      <div class="item-grid" id="topics"></div>
+      <h3 class="section-title">Waiting for your call</h3>
+      <div class="toolbar" id="filters" role="toolbar" aria-label="Filter by format"></div>
+      <div class="toolbar" id="typeFilters" role="toolbar" aria-label="Filter by video type" hidden></div>
+      <div class="toolbar" id="audFilters" role="toolbar" aria-label="Filter by audience" hidden></div>
+      <details class="more-filters" id="moreFilters" hidden><summary>More filters <span class="count" id="moreOn"></span></summary><div class="stack" id="tagFilters"></div></details>
+      <div class="item-grid" id="list"><div class="empty">Loading ideas…</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="picked" role="tabpanel" aria-labelledby="tab-picked" hidden>
+    <div class="view-head"><div><h2>Picked</h2><p>Every idea you said Make to, sorted by route and lane. The big number is its priority out of 100: higher means make it sooner. Your lane (Next, Soon, Backlog) beats the number. When one starts, it moves to In production.</p></div></div>
+    <div class="totals" id="pickedSum"></div>
+    <details class="howto"><summary>How priority and lanes work</summary><p class="quiet" style="margin:8px 0 0;max-width:78ch">Priority, 0 to 100: topic strength this week, how many people ask, whether it is time-sensitive, how quick it is to make, and whether your own work is the proof. Put each idea in a lane: <b>Next</b>, <b>Soon</b> or <b>Backlog</b>. Your lane beats the score. Click any idea to see all of it.</p></details>
+    <div id="slate"><div class="empty">Loading your picks…</div></div>
+    <section class="ana-sec" id="newPicksSec" hidden><div class="sec-head"><h3 class="section-title">Just picked, ranked at the next run</h3><span class="quiet" id="nNewPicks"></span></div><div class="item-grid" id="newPicks"></div></section>
+    <div class="ana-two">
+      <section class="ana-sec" id="laterSec"><div class="sec-head"><h3 class="section-title">Later</h3><span class="quiet" id="nLater"></span></div><div class="item-grid one" id="laterList"></div></section>
+      <section class="ana-sec" id="passedSec"><div class="sec-head"><h3 class="section-title">Passed</h3><span class="quiet" id="nPassed"></span></div><div class="item-grid one" id="passedList"></div></section>
+    </div>
+  </section>
+
+  <section class="view" id="calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+    <div class="cal-bar">
+      <div class="month-nav"><button class="iconbtn" id="prevM" aria-label="Previous month">‹</button><h3 id="monthName"></h3><button class="iconbtn" id="nextM" aria-label="Next month">›</button><button class="pillbtn" id="todayM" style="margin-left:6px">Today</button></div>
+      <div class="toolbar" id="platFilter" role="toolbar" aria-label="Filter by platform"></div>
+    </div>
+    <div class="cal-wrap">
+      <div class="stack" style="gap:12px;min-width:0">
+        <div class="stack" id="approvalsBar" style="gap:8px"></div>
+        <div class="month" id="month"></div>
+        <div class="agenda" id="agenda"></div>
+        <div class="legend"><span class="chip posted"><i class="dot"></i>Posted</span><span class="chip scheduled"><i class="dot"></i>Scheduled</span><span class="chip planned"><i class="dot"></i>Planned slot</span><span>Click a day or a post to open it.</span></div>
+      </div>
+      <aside class="unsched" aria-labelledby="unschedTitle">
+        <h3 class="section-title" id="unschedTitle">Not on the calendar yet</h3>
+        <div class="toolbar" id="undatedFilter" role="toolbar" aria-label="Filter by status"></div>
+        <div class="stack" id="undated" style="gap:8px"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="make" role="tabpanel" aria-labelledby="tab-make" hidden>
+    <div class="view-head"><div><h2>Make</h2><p>What's being made, the stage each manifest says it is in, and what it waits on. Open one for its script, read-along, covers, captions and the cut to review beat by beat.</p></div></div>
+    <div id="mk-root"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="view" id="production" role="tabpanel" aria-labelledby="tab-production" hidden>
+    <div class="view-head"><div><h2>In production</h2><p>Every video, Short and stand-alone post that is being made, by the stage it is in. A stage moves only when its check passes.</p></div></div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+  </section>
+
+  <section class="view" id="published" role="tabpanel" aria-labelledby="tab-published" hidden>
+    <div class="view-head"><div><h2>Published</h2><p>What is live, where, and how it is doing. Numbers refresh every morning at 9:00; each one says when it was pulled.</p></div></div>
+    <div class="totals" id="totals"></div>
+    <div class="pub-wrap"><div class="stack" style="gap:10px;min-width:0"><div class="cat-head"><h3 class="section-title" style="margin:0">Catalogue</h3><div class="toolbar" id="pubSort" role="toolbar" aria-label="Sort"></div></div>
+      <div id="pubList"></div><div id="pubLegend"></div><p class="quiet" id="pulled" style="margin:0"></p></div>
+      <aside class="stack" id="pubNext" style="gap:10px;align-content:start"></aside></div>
+  </section>
+  <section class="view" id="analytics" role="tabpanel" aria-labelledby="tab-analytics" hidden>
+    <div class="view-head"><div><h2>Analytics</h2><p id="anaNote">How your posts are doing, by platform, format and video. Every post is compared with your usual: the median of the same platform and format.</p></div>
+      <div class="toolbar subnav" id="anaPeriod" role="toolbar" aria-label="Period"></div></div>
+    <div class="totals" id="anaKpis"></div>
+    <div class="ana-two">
+      <section class="ana-sec"><div class="sec-head"><h3 class="section-title">Views by platform</h3></div><div id="anaPlat"></div></section>
+      <section class="ana-sec"><div class="sec-head"><h3 class="section-title">Followers</h3><span class="quiet" id="folTotal"></span></div><div id="anaFol"></div></section>
+    </div>
+    <section class="ana-sec"><div class="sec-head"><h3 class="section-title">Total views over time</h3></div><div id="anaTrend"></div></section>
+    <section class="ana-sec"><div class="sec-head"><h3 class="section-title">Top posts</h3><div class="toolbar" id="anaSort" role="toolbar" aria-label="Sort"></div></div><div class="scroll-x" id="anaTop"></div></section>
+    <div class="ana-two">
+      <section class="ana-sec"><div class="sec-head"><h3 class="section-title">By format</h3></div><div class="scroll-x" id="anaForm"></div></section>
+      <section class="ana-sec"><div class="sec-head"><h3 class="section-title">By video</h3></div><div class="scroll-x" id="anaVideo"></div></section>
+    </div>
+    <section class="ana-sec"><div class="sec-head"><h3 class="section-title">YouTube watching</h3><span class="quiet">From YouTube Analytics</span></div><div class="scroll-x" id="anaYt"></div></section>
+  </section>
+  <div class="toast" id="status" role="status" aria-live="polite"></div>
+</main>
+
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Post preview" role="dialog" aria-modal="true"></aside>
+
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const link = s => /^https?:\/\//.test(s || "") ? `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}</a>` : esc(s || "");
+const num = n => n == null ? "–" : n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "K" : n.toLocaleString();
+const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v) } catch (e) { v = null } return v };
+const PLAT = { youtube: ["YouTube", "var(--p-youtube)"], "youtube-shorts": ["Shorts", "var(--p-shorts)"], x: ["X", "var(--p-x)"], linkedin: ["LinkedIn", "var(--p-linkedin)"],
+  instagram: ["Instagram", "var(--p-instagram)"], tiktok: ["TikTok", "var(--p-tiktok)"], threads: ["Threads", "var(--p-threads)"] };
+const plat = p => `<span class="plat"><i class="dot" style="background:${(PLAT[p] || [])[1] || "var(--quiet)"}"></i>${esc((PLAT[p] || [p])[0])}</span>`;
+const STATUS = { posted: ["Posted", "good"], scheduled: ["Scheduled", "accent"], planned: ["Planned", ""], ready: ["Ready to post", "good"], draft: ["Draft", "warn"], "in-production": ["In production", ""] };
+const statusTag = s => `<span class="tag ${(STATUS[s] || ["", ""])[1]}">${esc((STATUS[s] || [s])[0])}</span>`;
+const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+const S = { approvals: null, approvalTaps: {}, ideas: [], decisions: {}, slate: [], lanes: {}, req: null, topics: [], pieces: [], projects: [], posted: {}, postqueue: {}, meta: {}, ana: null, run: null, loaded: {} };
+let db = null;
+/* every "Saved." / error line is a toast: shown when its text changes, hidden after a few seconds */
+(() => { const el = document.getElementById("status"); let timer = null;
+  new MutationObserver(() => { if (!el.textContent.trim()) return; el.classList.add("on"); clearTimeout(timer);
+    timer = setTimeout(() => { el.classList.remove("on"); el.textContent = "" }, /couldn|needs|pick/i.test(el.textContent) ? 6000 : 2500) })
+    .observe(el, { childList: true, characterData: true, subtree: true }) })();
+
+/* ---------- shell and tabs */
+const TABS = ["ideas", "picked", "calendar", "make", "production", "published", "analytics"];
+function showTab(t) {
+  if (!TABS.includes(t)) t = "ideas";
+  TABS.forEach(x => { document.getElementById(x).hidden = x !== t; document.getElementById("tab-" + x).setAttribute("aria-selected", x === t) });
+  store("studio.tab", t);
+  if (matchMedia("(max-width: 760px)").matches) { try { scrollTo(0, 0) } catch (e) {} const nav = document.querySelector(".nav"), btn = document.getElementById("tab-" + t); nav.scrollLeft = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2 }
+  try { history.replaceState(null, "", "#" + t) } catch (e) {}
+}
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+function renderShell() {
+  const live = S.pieces.filter(p => p.status === "posted").length;
+  const making = S.projects.filter(p => p.column !== "live").length;
+  document.getElementById("cIdeas").textContent = S.ideas.filter(i => !dec(i)).length || "";
+  document.getElementById("cPicked").textContent = S.slate.length || "";
+  document.getElementById("cCal").textContent = S.pieces.filter(p => p.status === "ready" || p.status === "scheduled").length || "";
+  document.getElementById("cProd").textContent = making || "";
+  document.getElementById("cPub").textContent = live || "";
+  const when = S.meta.as_of ? new Date(S.meta.as_of).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+  document.getElementById("facts").textContent = db ? `${S.slate.length} ideas picked · ${making} in production · ${live} posts live${when ? " · updated " + when : ""}` : "Open this page signed in to claude.ai";
+}
+
+/* ---------- Ideas: slate */
+const FORMATS = [["all","All"],["long-form","Long-form"],["short","Short"],["tutorial","Tutorial"],["x-post","X post"],["linkedin-post","LinkedIn post"],["either","Any format"],["series","Series"]];
+const LABEL = Object.fromEntries(FORMATS);
+const ROUTES = [["video", "Long videos", "Each one also gives you Shorts and posts cut from it."], ["short", "Shorts", "Posts made from the Short ride along."], ["post", "Posts on their own", "No video: stand-alone X and LinkedIn posts."]];
+const LANES = [["next", "Next"], ["soon", "Soon"], ["backlog", "Backlog"]];
+const LANE_RANK = { next: 0, soon: 1, backlog: 3 };
+const laneOf = r => (S.lanes[r.idea] || {}).lane || r.lane || null;
+/* one idea = one item card, the same component as a production card; lanes and the full idea live in the drawer */
+/* the score slot: the number, what it is, and a bar out of 100, so it never reads as a position in the list */
+const scoreSlot = (n, what) => { n = Math.round(Number(n) || 0); return `<span class="isc" title="${what}: ${n} out of 100"><b>${n}</b><small>of 100</small><i class="ibar"><i style="width:${Math.max(0, Math.min(100, n))}%"></i></i></span>` };
+function ideaItem(r) {
+  const tags = [r.suggested && !laneOf(r) ? `<span class="tag strong">Suggested first</span>` : "", r.tutorial ? `<span class="tag">How-to</span>` : ""].join("");
+  const rides = r.route === "post" ? (r.platforms || []).map(p => LABEL[p] || p).join(" · ") : (r.rides_along || []).join(" · ");
+  return `<button class="idea-row" data-idea="${esc(r.idea)}" aria-label="${esc(r.title)}, priority ${esc(r.score)}">${scoreSlot(r.score, "Priority")}
+    <span class="ib"><span class="it">${esc(r.title)}</span>${(r.why || []).length ? `<span class="sub clamp2">${esc(r.why.join(" · "))}</span>` : ""}
+    <span class="ifoot">${tags}${rides ? `<span class="quiet">${esc((r.route === "post" ? "On " : "With ") + rides)}</span>` : ""}</span></span></button>`;
+}
+const LANE_COLS = [["next", "Next"], ["soon", "Soon"], [null, "Not sorted"], ["backlog", "Backlog"]];
+function renderSlate() {
+  const el = document.getElementById("slate");
+  if (!S.slate.length) { el.innerHTML = `<div class="empty">${S.loaded.slate ? "Nothing picked yet. Open an idea in Ideas and choose Make; it shows up here, ranked." : "Loading your slate…"}</div>`; return }
+  el.innerHTML = `<div class="board-wrap"><div class="board ideas-board" style="--cols:${ROUTES.length}">${ROUTES.map(([k, title, note]) => {
+    const rows = S.slate.filter(r => r.route === k);
+    const lanes = LANE_COLS.map(([lk, ll]) => { const list = rows.filter(r => (laneOf(r) || null) === lk).sort((a, b) => b.score - a.score);
+      if (!list.length) return "";
+      const body = list.map(ideaItem).join("");
+      return lk === "backlog" ? `<details class="lane-group"><summary><span>${ll}</span><span class="count">${list.length} · show</span></summary><div class="lane-list">${body}</div></details>`
+        : `<div class="lane-group"><h5><span>${ll}</span><span class="count">${list.length} · by priority</span></h5><div class="lane-list">${body}</div></div>` }).join("");
+    return `<div class="col icol"><h3>${title}<span class="num">${rows.length}</span></h3><p class="col-note">${note}</p>${lanes || `<span class="quiet">Nothing here</span>`}</div>`;
+  }).join("")}</div></div>`;
+  el.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => openIdea(b.dataset.idea));
+}
+/* one idea in the drawer: its slate row (route, priority, lane) and its idea-bank record (angle, evidence, asks) */
+function openIdea(id) {
+  const r = S.slate.find(x => x.idea === id), i = S.ideas.find(x => x.id === id), d = i ? (dec(i) || {}) : {};
+  if (!r && !i) return;
+  const title = (r || i).title, lane = r ? laneOf(r) : null, route = r ? ROUTES.find(x => x[0] === r.route) : null;
+  const proj = S.projects.find(p => p.idea === id);
+  const ev = ((i && i.evidence) || []).filter(e => e.detail || e.source).map(e => `<li>${esc(e.detail)}${e.source ? " · " + link(e.source) : ""}</li>`).join("");
+  const asks = ((i && i.asks) || []).filter(Boolean).slice(0, 4).map(a => `<p class="quote">${esc(a.slice(0, 300))}${a.length > 300 ? "…" : ""}</p>`).join("");
+  const rides = r ? (r.route === "post" ? (r.platforms || []).map(p => LABEL[p] || p).join(" and ") : (r.rides_along || []).join(" · ")) : "";
+  /* Your call (formats, Make / Later / No): first in the drawer for an idea still waiting, so it shows without scrolling
+     (the creator, 2026-11-11: "why am I not seeing the option to select"); a picked idea keeps its Lane on top and this below */
+  const call = i ? `<div class="stack decide-box" style="gap:10px"><span class="label">Your call</span>
+      <div class="row">${Object.entries(VERDICT).map(([v, [l, c]]) => `<button class="btn ${c}" data-v="${v}" aria-pressed="${d.verdict === v}">${l}</button>`).join("")}</div>
+      <div class="row picks" role="group" aria-label="Formats">${PICKABLE.map(k => `<button class="pick" data-f="${k}" aria-pressed="${(chosen[i.id] || d.formats || fmts(i).filter(f => PICKABLE.includes(f))).includes(k)}">${LABEL[k]}</button>`).join("")}</div>
+      <textarea placeholder="Why, in your own words (optional)">${esc(d.note || "")}</textarea></div>` : "";
+  openDrawer(`<div class="dh"><div class="tags">${route ? `<span class="tag">${esc(route[1])}</span>` : ""}${(i ? fmts(i) : []).map(f => `<span class="tag">${esc(LABEL[f] || f)}</span>`).join("")}</div><button class="iconbtn" data-close aria-label="Close">×</button></div>
+    <div class="stack" style="gap:8px"><h2 class="dtitle">${esc(title)}</h2>${i && i.angle ? `<p class="angle" style="margin:0">${esc(i.angle)}</p>` : ""}</div>
+    ${r ? "" : call}
+    ${r ? `<dl class="facts-list"><dt>Priority</dt><dd><b class="num">${r.score}</b> of 100${r.suggested ? " · suggested first" : ""}</dd>${(r.why || []).length ? `<dt>Why</dt><dd>${r.why.map(esc).join(" · ")}</dd>` : ""}${rides ? `<dt>${r.route === "post" ? "Goes out on" : "Comes with"}</dt><dd>${esc(rides)}</dd>` : ""}${i && i.demand ? `<dt>Demand</dt><dd>${esc(i.demand)}</dd>` : ""}</dl>
+      <div class="stack" style="gap:8px"><span class="label">Lane</span><div class="row lanes" role="group" aria-label="Lane">${LANES.map(([k, l]) => `<button class="pick" data-setlane="${k}" aria-pressed="${lane === k}">${l}</button>`).join("")}</div></div>` : ""}
+    ${ev ? `<div class="stack" style="gap:8px"><span class="label">Why now</span><ul class="list">${ev}</ul></div>` : ""}
+    ${asks ? `<div class="stack" style="gap:8px"><span class="label">What people ask</span>${asks}</div>` : ""}
+    ${r ? call : ""}
+    ${proj ? `<button class="btn" data-goproject="${esc(proj.id)}">Open the project: ${esc(proj.title)}</button>` : ""}
+    ${d.verdict ? `<span class="marked">Marked ${VERDICT[d.verdict][0]}${d.note ? ": " + esc(d.note) : ""}</span>` : ""}
+    <dl class="facts-list"><dt>Idea</dt><dd>${esc(id)}</dd>${i && i.type ? `<dt>Type</dt><dd>${esc(TYPE_LABEL[i.type] || i.type)}</dd>` : ""}${i && auds(i).length ? `<dt>For</dt><dd>${esc(auds(i).map(a => AUD_LABEL[a] || a).join(", "))}</dd>` : ""}${i && i.pillar ? `<dt>Pillar</dt><dd>${esc(i.pillar)}</dd>` : ""}${i ? TAG_SETS.filter(([f]) => tagVals(i, f).length).map(([f, h, labels]) => `<dt>${esc(h)}</dt><dd>${esc(tagVals(i, f).map(v => labels[v] || v).join(", "))}</dd>`).join("") : ""}${i && i.source ? `<dt>Found by</dt><dd>${esc(i.source)}</dd>` : ""}</dl>`);
+  const dr = document.getElementById("drawer");
+  dr.querySelectorAll("[data-setlane]").forEach(b => b.onclick = async () => { if (await setLane(id, b.dataset.setlane)) openIdea(id) });
+  dr.querySelectorAll("[data-goproject]").forEach(b => b.onclick = () => openProject(b.dataset.goproject));
+  const box = dr.querySelector(".decide-box");
+  if (box) {
+    box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+      chosen[id] = [...box.querySelectorAll("[data-f][aria-pressed='true']")].map(x => x.dataset.f); if (S.decisions[id]) decide(id, S.decisions[id].verdict, box) });
+    box.querySelectorAll("[data-v]").forEach(b => b.onclick = async () => { if (await decide(id, b.dataset.v, box)) openIdea(id) });
+  }
+}
+async function setLane(id, lane) {
+  const status = document.getElementById("status");
+  if (!db) { status.textContent = "Saving needs you signed in to claude.ai as this page's owner."; return false }
+  if (laneOf(S.slate.find(r => r.idea === id)) === lane) return false;
+  const body = { idea: id, lane, decided_at: new Date().toISOString() };
+  status.textContent = "Saving…";
+  try { await db.collection("lanes").doc(id).set(body); S.lanes[id] = { id, ...body }; status.textContent = "Saved."; renderAll(); return true }
+  catch (e) { status.textContent = `Not saved: ${e?.message || "the database didn't answer"}. Try again.`; return false }
+}
+function showIdeas() {}
+
+/* ---------- Ideas: this week */
+const PICKABLE = ["long-form","short","tutorial","x-post","linkedin-post"];
+const fmts = i => (i.formats && i.formats.length ? i.formats : (i.format ? [i.format] : ["either"]));
+const chosen = {};
+const VERDICT = { make: ["Make", "good"], later: ["Later", "warn"], no: ["No", "bad"] };
+const STATUS_VERDICT = { make: "make", shortlisted: "make", later: "later", rejected: "no" };
+const dec = i => S.decisions[i.id] || (STATUS_VERDICT[i.status] ? { verdict: STATUS_VERDICT[i.status], formats: i.formats, inBank: true } : null);
+let filter = store("ideas.filter") || "all";
+/* video type and audience (lib/idea_labels.py; the creator 2026-11-03): one type per idea, one or more audiences */
+const TYPE_LABEL = { tutorial: "Tutorial", explainer: "Explainer", history: "History", launch: "Launch", "tool-test": "Tool test", "build-log": "Build log",
+  comparison: "Comparison", take: "Take", list: "List", "data-story": "Data story" };
+const AUD_LABEL = { builders: "Builders", pms: "PMs", "ai-curious": "AI-curious", "small-business": "Small business", creators: "Creators", everyone: "Everyone" };
+const auds = i => i.audiences || [];
+let typeF = store("ideas.type") || "all", audF = store("ideas.aud") || "all";
+const byFormat = i => filter === "all" || fmts(i).includes(filter), byType = i => typeF === "all" || i.type === typeF, byAud = i => audF === "all" || auds(i).includes(audF);
+/* brand and marketing tags (lib/idea_labels.py BRAND_TAGS, meanings in audience-profile.md; the creator 2026-11-03), under More filters */
+const TAG_SETS = [
+  ["role", "Hero / Hub / Help", { hero: "Hero", hub: "Hub", help: "Help" }],
+  ["brand", "Know / Like / Trust", { know: "Know", like: "Like", trust: "Trust" }],
+  ["spread", "Why it spreads", { "social-currency": "Makes sharer look smart", trigger: "Everyday trigger", emotion: "Emotion", "practical-value": "Useful to send", story: "Story" }],
+  ["needs", "Need it answers", { "problem:agents-unreliable": "Agents unreliable", "problem:too-many-tools": "Too many tools", "problem:what-to-hand-off": "What to hand off",
+    "problem:memory-confusion": "Memory confusion", "problem:does-it-help": "Does it help?", "problem:privacy-access": "Privacy and access", "problem:busywork": "Business busywork",
+    "belief:model-learns-me": "\"Model learns me\"", "belief:need-newest-model": "\"Need the newest model\"", "belief:only-for-coders": "\"Only for coders\"",
+    "belief:ai-replaces-experience": "\"AI replaces experience\"", "belief:demos-are-products": "\"Demos are products\"", "desire:save-hours": "Save hours",
+    "desire:ai-person-at-work": "AI person at work", "desire:build-own-tools": "Build own tools", "desire:stay-current": "Stay current",
+    "desire:ship-trusted-features": "Ship trusted features", "desire:grow-audience": "Grow an audience", "objection:cant-code": "\"I can't code\"",
+    "objection:not-safe": "\"Not safe\"", "objection:its-hype": "\"It's hype\"", "objection:no-time": "\"No time\"", "objection:which-tool": "\"Which tool?\"" }],
+  ["topics", "Topic", { agents: "Agents", "personal-agents": "Personal agents", safety: "Safety", "claude-code": "Claude Code", skills: "Skills", evals: "Evals", models: "Models",
+    "how-it-works": "How it works", "ai-products": "AI products", "pm-work": "PM work", careers: "Careers", "work-and-teams": "Work and teams", "small-business": "Small business",
+    "building-tools": "Building tools", "video-editing": "Video editing", "ai-media": "AI media", "content-system": "Content system", "creator-growth": "Creator growth",
+    "home-and-devices": "Home and devices", "ai-industry": "AI industry", life: "Life" }],
+  ["shelf", "Shelf life", { evergreen: "Evergreen", timely: "Timely" }],
+  ["proof", "Proof", { tried: "Tried it", "to-test": "To test", docs: "Docs", data: "Data", case: "Case", opinion: "Opinion" }],
+];
+const tagVals = (i, f) => Array.isArray(i[f]) ? i[f] : (i[f] ? [i[f]] : []);
+const tagF = Object.fromEntries(TAG_SETS.map(([f]) => [f, store("ideas." + f) || "all"]));
+/* every filter except `skip`, so each row counts within the others */
+const passes = (i, skip) => (skip === "format" || byFormat(i)) && (skip === "type" || byType(i)) && (skip === "aud" || byAud(i))
+  && TAG_SETS.every(([f]) => f === skip || tagF[f] === "all" || tagVals(i, f).includes(tagF[f]));
+function labelRow(id, labels, pool, cur, has, set) {
+  const el = document.getElementById(id), keys = Object.keys(labels).filter(k => pool.some(i => has(i, k)));
+  el.hidden = !keys.length;
+  el.innerHTML = [["all", "All"], ...keys.map(k => [k, labels[k]])].map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === cur}">${l}<span class="count">${k === "all" ? pool.length : pool.filter(i => has(i, k)).length}</span></button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { set(b.dataset.k); renderIdeas() });
+}
+function renderFilters() {
+  const open = S.ideas.filter(i => !dec(i)), el = document.getElementById("filters");
+  const fpool = open.filter(i => passes(i, "format"));
+  el.innerHTML = FORMATS.filter(([k]) => k === "all" || fpool.some(i => fmts(i).includes(k))).map(([k, l]) => `<button data-f="${k}" aria-pressed="${k === filter}">${l}<span class="count">${k === "all" ? fpool.length : fpool.filter(i => fmts(i).includes(k)).length}</span></button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { filter = b.dataset.f; store("ideas.filter", filter); renderIdeas() });
+  labelRow("typeFilters", TYPE_LABEL, open.filter(i => passes(i, "type")), typeF, (i, k) => i.type === k, k => { typeF = k; store("ideas.type", k) });
+  labelRow("audFilters", AUD_LABEL, open.filter(i => passes(i, "aud")), audF, (i, k) => auds(i).includes(k), k => { audF = k; store("ideas.aud", k) });
+  const more = document.getElementById("moreFilters"), box = document.getElementById("tagFilters");
+  if (!box.children.length) {
+    box.innerHTML = TAG_SETS.map(([f, h]) => `<div class="tag-set"><span class="label">${h}</span><div class="toolbar" id="tf-${f}" role="toolbar" aria-label="Filter by ${h}"></div></div>`).join("");
+    more.open = store("ideas.more") === "open";
+    more.ontoggle = () => store("ideas.more", more.open ? "open" : "closed");
+  }
+  TAG_SETS.forEach(([f, , labels]) => labelRow("tf-" + f, labels, open.filter(i => passes(i, f)), tagF[f], (i, k) => tagVals(i, f).includes(k), k => { tagF[f] = k; store("ideas." + f, k) }));
+  more.hidden = !open.some(i => TAG_SETS.some(([f]) => tagVals(i, f).length));
+  const on = TAG_SETS.filter(([f]) => tagF[f] !== "all").length;
+  document.getElementById("moreOn").textContent = on ? `${on} on` : "";
+}
+function ideaCard(i) {
+  const d = dec(i) || {};
+  return `<button class="idea-row nonum" data-idea="${esc(i.id)}"><span class="ib"><span class="it">${esc(i.title)}</span>${i.angle ? `<span class="sub clamp2">${esc(i.angle)}</span>` : ""}
+    <span class="ifoot">${i.type ? `<span class="tag accent">${esc(TYPE_LABEL[i.type] || i.type)}</span>` : ""}${fmts(i).filter(f => f !== i.type).map(f => `<span class="tag">${esc(LABEL[f] || f)}</span>`).join("")}${auds(i).length ? `<span class="quiet">For ${esc(auds(i).map(a => AUD_LABEL[a] || a).join(", "))}</span>` : ""}${["role", "brand"].map(f => tagVals(i, f).map(v => `<span class="tag">${esc(TAG_SETS.find(t => t[0] === f)[2][v] || v)}</span>`).join("")).join("")}${d.verdict ? `<span class="tag ${VERDICT[d.verdict][1]}">${VERDICT[d.verdict][0]}</span>` : ""}${i.source ? `<span class="quiet">${esc(i.source)}</span>` : ""}</span></span></button>`;
+}
+const SIGNALS = [["outlier","Breakout posts"],["breadth","Creators and platforms"],["questions","People asking"],["demand_gap","Search demand and gap"],["fit","Fit for you"],["packaging","Easy to package"]];
+const VERDICT_TAG = { "make now": "good", "make soon": "", "late": "warn", "watch": "" };
+function topicCard(t) {
+  const meters = SIGNALS.map(([k, l]) => `<div class="meter"><span>${l}</span><span class="bar"><span style="width:${Math.max(0, Math.min(100, t.scores?.[k] ?? 0))}%"></span></span><span class="val">${t.scores?.[k] ?? "–"}</span></div>`).join("");
+  const posts = (t.posts || []).map(p => `<li><span class="m">${esc(p.platform)} · ${esc(p.metric)}</span><br>${link(p.url).replace(/>[^<]*</, () => ">" + esc(p.who + ": " + p.text) + "<")}</li>`).join("");
+  return `<article class="card topic"><div class="head"><div class="stack" style="gap:10px"><div class="tags"><span class="tag ${VERDICT_TAG[t.verdict] ?? ""}">${esc(t.verdict)}</span>${(t.formats || []).map(f => `<span class="tag accent">${esc(LABEL[f] || f)}</span>`).join("")}</div>
+      <h2>${esc(t.title)}</h2><p class="angle">${esc(t.oneliner)}</p></div><div class="score">${t.score}<small>/100</small></div></div>
+    <div class="grid"><div class="meters">${meters}</div><div class="stack" style="gap:8px"><span class="label">Your angle</span><p class="angle" style="margin:0">${esc(t.angle)}</p>${t.builder ? `<span class="label">For building AI products</span><p class="angle" style="margin:0">${esc(t.builder)}</p>` : ""}</div></div>
+    <div class="grid"><div class="stack" style="gap:10px"><span class="label">Strongest posts</span><ul class="posts">${posts}</ul></div><div class="stack" style="gap:10px"><span class="label">What people ask · ${t.asks_count ?? 0} questions</span>${(t.asks || []).slice(0, 3).map(a => `<p class="quote">${esc(a)}</p>`).join("")}</div></div>
+    <div class="stack divider" style="gap:6px"><span class="quiet"><b>Demand:</b> ${esc(t.demand)}</span><span class="quiet"><b>Gap:</b> ${esc(t.gap)}</span></div></article>`;
+}
+function renderIdeas() {
+  renderFilters();
+  document.getElementById("topicsLabel").hidden = !S.topics.length;
+  document.getElementById("topics").innerHTML = S.topics.map((x, n) => `<button class="idea-row" data-topic="${n}">${scoreSlot(x.score, "Topic score")}<span class="ib"><span class="it">${esc(x.title)}</span>${x.oneliner ? `<span class="sub clamp2">${esc(x.oneliner)}</span>` : ""}
+    <span class="ifoot"><span class="tag ${VERDICT_TAG[x.verdict] ?? ""}">${esc(x.verdict)}</span>${(x.formats || []).map(f => `<span class="tag">${esc(LABEL[f] || f)}</span>`).join("")}<span class="quiet">${x.asks_count ?? 0} people asking</span></span></span></button>`).join("");
+  const open = S.ideas.filter(i => !dec(i) && passes(i)), done = S.ideas.filter(i => dec(i));
+  const nOpen = S.ideas.filter(i => !dec(i)).length;
+  document.getElementById("toPicked").textContent = `See your ${S.slate.length} picked ideas →`;
+  document.getElementById("toPicked").hidden = !S.slate.length;
+  document.getElementById("list").innerHTML = open.length ? open.map(ideaCard).join("") : `<div class="empty">${S.loaded.ideas && nOpen ? "No ideas match these filters. Tap All to see the rest." : S.loaded.ideas ? `Nothing waiting for your call: you've decided every idea so far. The next research run (Monday or Thursday) adds new ones here.` : "Loading ideas…"}</div>`;
+  const inSlate = new Set(S.slate.map(r => r.idea));
+  const newPicks = done.filter(i => dec(i).verdict === "make" && !inSlate.has(i.id)), later = done.filter(i => dec(i).verdict === "later"), passed = done.filter(i => dec(i).verdict === "no");
+  document.getElementById("newPicksSec").hidden = !newPicks.length;
+  document.getElementById("nNewPicks").textContent = newPicks.length || "";
+  document.getElementById("newPicks").innerHTML = newPicks.map(ideaCard).join("");
+  document.getElementById("nLater").textContent = later.length ? `${later.length}` : "";
+  document.getElementById("laterList").innerHTML = later.map(ideaCard).join("") || `<p class="quiet note">Nothing set aside. Ideas you mark Later wait here.</p>`;
+  document.getElementById("nPassed").textContent = passed.length ? `${passed.length}` : "";
+  document.getElementById("passedList").innerHTML = passed.map(ideaCard).join("") || `<p class="quiet note">Nothing passed on yet. Ideas you mark No end up here.</p>`;
+  document.querySelectorAll("[data-goto-tab]").forEach(b => b.onclick = () => showTab(b.dataset.gotoTab));
+  const nNext = S.slate.filter(r => laneOf(r) === "next").length;
+  document.getElementById("pickedSum").innerHTML = [[S.slate.length + newPicks.length, "to make", "slate"], [nNext, "in your Next lane", "slate"], [later.length, "set aside for later", "laterSec"], [passed.length, "passed on", "passedSec"]]
+    .map(([b, s, to]) => `<button class="total" data-jump="${to}"><b>${b}</b><span>${s}</span></button>`).join("");
+  document.querySelectorAll("#pickedSum [data-jump]").forEach(b => b.onclick = () => document.getElementById(b.dataset.jump).scrollIntoView({ behavior: "smooth", block: "start" }));
+  document.querySelectorAll("#topics [data-topic]").forEach(el => el.onclick = () => openDrawer(`<div class="dh"><span class="tag">This week's topic</span><button class="iconbtn" data-close aria-label="Close">×</button></div>${topicCard(S.topics[+el.dataset.topic]).replace('class="card topic"', 'class="topic in-drawer"')}`));
+  document.querySelectorAll("#list [data-idea], #newPicks [data-idea], #laterList [data-idea], #passedList [data-idea]").forEach(b => b.onclick = () => openIdea(b.dataset.idea));
+}
+async function decide(id, verdict, el) {
+  const status = document.getElementById("status");
+  if (!db) { status.textContent = "Saving needs you signed in to claude.ai as this page's owner."; return false }
+  const prev = S.decisions[id];
+  const body = { idea: id, verdict, note: el.querySelector("textarea").value.trim(), formats: [...el.querySelectorAll(".pick[data-f][aria-pressed='true']")].map(x => x.dataset.f), decided_at: new Date().toISOString() };
+  if (prev && prev.verdict === verdict && prev.note === body.note && String(prev.formats) === String(body.formats)) return false;
+  status.textContent = "Saving…";
+  try { await db.collection("decisions").doc(id).set(body); S.decisions[id] = { id, ...body }; status.textContent = "Saved."; renderAll(); return true }
+  catch (e) { status.textContent = `Not saved: ${e?.message || "the database didn't answer"}. Your note is still in the box; try again.`; return false }
+}
+
+/* ---------- Calendar */
+let month = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })();
+let platOn = store("studio.plat") || "all", undatedOn = "all";
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const visible = p => platOn === "all" || p.platform === platOn;
+const chip = p => `<button class="chip ${esc(S.posted[p.id] ? (S.posted[p.id].kind === "posted" ? "posted" : "scheduled") : p.status)}" data-piece="${esc(p.id)}" title="${esc((PLAT[p.platform] || [p.platform])[0] + " · " + p.title)}"><i class="dot" style="background:${(PLAT[p.platform] || [])[1] || "var(--quiet)"}"></i>${p.time ? `<span class="tm">${esc(fmtTime(p.time))}</span>` : ""}<span class="t">${esc(p.label || p.title)}</span></button>`;
+const nz = n => n == null ? `<span class="quiet" title="Not pulled yet">—</span>` : num(n);
+const fmtTime = t => { const [h, m] = String(t).split(":").map(Number); return isNaN(h) ? "" : `${(h % 12) || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "a" : "p"}` };
+function renderCalendar() {
+  const plats = [...new Set(S.pieces.map(p => p.platform))].filter(p => PLAT[p]).sort((a, b) => Object.keys(PLAT).indexOf(a) - Object.keys(PLAT).indexOf(b));
+  const pf = document.getElementById("platFilter");
+  pf.innerHTML = [["all", "All"], ...plats.map(p => [p, PLAT[p][0]])].map(([k, l]) => `<button data-p="${k}" aria-pressed="${platOn === k}">${k === "all" ? "" : `<i class="dot" style="background:${PLAT[k][1]};margin-right:6px"></i>`}${l}</button>`).join("");
+  pf.querySelectorAll("button").forEach(b => b.onclick = () => { platOn = b.dataset.p; store("studio.plat", platOn); renderCalendar() });
+  document.getElementById("monthName").textContent = month.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const dated = S.pieces.filter(p => p.date && visible(p));
+  const byDay = {}; dated.forEach(p => (byDay[p.date] = byDay[p.date] || []).push(p));
+  Object.values(byDay).forEach(l => l.sort((a, b) => String(a.time || "99").localeCompare(String(b.time || "99"))));
+  const first = new Date(month), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const today = iso(new Date());
+  let html = `<div class="dow">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<span>${d}</span>`).join("")}</div>`;
+  const d = new Date(start);
+  for (let w = 0; w < 6; w++) {
+    if (w > 3 && d.getMonth() !== month.getMonth()) break;
+    html += `<div class="week">`;
+    for (let i = 0; i < 7; i++) {
+      const k = iso(d), list = byDay[k] || [];
+      html += `<div class="day${d.getMonth() !== month.getMonth() ? " out" : ""}${k === today ? " today" : ""}${list.length ? " has" : ""}" ${list.length ? `data-dayc="${k}" aria-label="${esc(d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}: ${list.length} post${list.length === 1 ? "" : "s"}"` : ""}><span class="n">${d.getDate()}</span>${(() => { const gs = groupPieces(list); return gs.slice(0, 3).map(gchip).join("") + (gs.length > 3 ? `<button class="chip more" data-day="${k}">+${gs.length - 3} more</button>` : "") })()}</div>`;
+      d.setDate(d.getDate() + 1);
+    }
+    html += `</div>`;
+  }
+  document.getElementById("month").innerHTML = html;
+  const inMonth = Object.keys(byDay).filter(k => k.slice(0, 7) === iso(month).slice(0, 7)).sort();
+  document.getElementById("agenda").innerHTML = inMonth.length ? inMonth.map(k => { const dd = new Date(k + "T12:00:00");
+    return `<div class="dayrow"><div><b>${dd.getDate()}</b><small>${dd.toLocaleDateString(undefined, { weekday: "short" })}</small></div><div class="chips">${groupPieces(byDay[k]).map(gchip).join("")}</div></div>` }).join("") : `<div class="empty">Nothing dated in ${esc(month.toLocaleDateString(undefined, { month: "long" }))}.</div>`;
+  const undated = S.pieces.filter(p => !p.date && visible(p) && p.status !== "posted");
+  const groups = [["all", "All"], ["ready", "Ready to post"], ["draft", "Drafts"], ["in-production", "In production"]];
+  document.getElementById("undatedFilter").innerHTML = groups.map(([k, l]) => `<button data-u="${k}" aria-pressed="${undatedOn === k}">${l}<span class="count">${groupPieces(k === "all" ? undated : undated.filter(p => p.status === k)).length}</span></button>`).join("");
+  document.querySelectorAll("#undatedFilter button").forEach(b => b.onclick = () => { undatedOn = b.dataset.u; renderCalendar() });
+  const order = { ready: 0, scheduled: 1, planned: 2, draft: 3, "in-production": 4 };
+  const shown = undated.filter(p => undatedOn === "all" || p.status === undatedOn).sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.title.localeCompare(b.title));
+  document.getElementById("undated").innerHTML = shown.length ? groupPieces(shown).map(grow).join("") : `<div class="empty">Nothing waiting for a date. Drafts show up here when they're made.</div>`;
+  document.querySelectorAll("#calendar [data-piece]").forEach(b => b.onclick = e => { e.stopPropagation(); openPiece(b.dataset.piece) });
+  document.querySelectorAll("#calendar [data-day]").forEach(b => b.onclick = e => { e.stopPropagation(); openDay(b.dataset.day) });
+  document.querySelectorAll("#calendar [data-dayc]").forEach(c => c.onclick = () => openDay(c.dataset.dayc));
+  document.querySelectorAll("#calendar [data-group]").forEach(b => b.onclick = e => { e.stopPropagation(); openGroup(b.dataset.group) });
+}
+const firstImg = p => (p.slides || []).find(s => s.url)?.url || p.media?.url;
+const urow = p => `<button class="urow item" data-piece="${esc(p.id)}"><span class="uth">${firstImg(p) ? `<img src="${esc(firstImg(p))}" alt="" loading="lazy">` : ""}</span><span class="ub"><span class="tt">${esc(p.label || p.title)}</span>${p.label ? `<span class="quiet sub">${esc(p.title)}</span>` : ""}<span class="meta-row">${plat(p.platform)}${statusTag(p.status)}</span></span></button>`;
+/* one post going out on several platforms is one item: grouped by project, piece and status (and day, on the calendar) */
+const groupKey = p => [p.project, p.label || p.title, p.status, p.date || ""].join("|");
+function groupPieces(list) {
+  const out = new Map();
+  list.forEach(p => { const k = groupKey(p); out.has(k) ? out.get(k).push(p) : out.set(k, [p]) });
+  return [...out.values()];
+}
+const dots = g => g.map(p => `<i class="dot" title="${esc((PLAT[p.platform] || [p.platform])[0])}" style="background:${(PLAT[p.platform] || [])[1] || "var(--quiet)"}"></i>`).join("");
+const gattr = g => g.length === 1 ? `data-piece="${esc(g[0].id)}"` : `data-group="${esc(g.map(p => p.id).join(","))}"`;
+const gchip = g => { const p = g[0], st = S.posted[p.id] ? (S.posted[p.id].kind === "posted" ? "posted" : "scheduled") : p.status, tm = g.map(x => x.time).filter(Boolean).sort()[0];
+  return `<button class="chip ${esc(st)}" ${gattr(g)} title="${esc(g.map(x => (PLAT[x.platform] || [x.platform])[0]).join(", ") + " · " + p.title)}"><span class="dots">${dots(g)}</span>${tm ? `<span class="tm">${esc(fmtTime(tm))}</span>` : ""}<span class="t">${esc(p.label || p.title)}</span></button>` };
+const grow = g => { const p = g[0];
+  return `<button class="urow item" ${gattr(g)}><span class="uth">${firstImg(p) ? `<img src="${esc(firstImg(p))}" alt="" loading="lazy">` : ""}</span><span class="ub"><span class="tt">${esc(p.label || p.title)}</span>${p.label ? `<span class="quiet sub">${esc(p.title)}</span>` : ""}<span class="meta-row"><span class="dots">${dots(g)}</span>${statusTag(p.status)}</span></span></button>` };
+function openGroup(ids) {
+  const list = ids.split(",").map(id => S.pieces.find(p => p.id === id)).filter(Boolean);
+  if (list.length === 1) return openPiece(list[0].id);
+  const p = list[0];
+  openDrawer(`<div class="dh"><span class="tag">${list.length} platforms</span><button class="iconbtn" data-close aria-label="Close">×</button></div>
+    <div class="stack" style="gap:6px"><h2 class="dtitle">${esc(p.label || p.title)}</h2>${p.label ? `<span class="quiet">${esc(p.title)}</span>` : ""}</div><div class="tiles">${list.map(tile).join("")}</div>`);
+}
+/* a cover-sized placeholder for a project with no thumbnail yet: its title on the kit's field */
+const placeholder = (title, kind) => title ? `<div class="ph-card"><span class="ph-kind">${esc(kind || "")}</span><span class="ph-title">${esc(title)}</span><span class="ph-note">No thumbnail yet</span></div>`
+  : `<div class="ph-card ph-min"><span class="ph-note">No thumbnail yet</span></div>`;
+const tile = p => `<button class="tile" data-piece="${esc(p.id)}"><span class="thumb">${firstImg(p) ? `<img src="${esc(firstImg(p))}" alt="" loading="lazy">` : "No image yet"}</span><span class="meta-row">${plat(p.platform)}${statusTag(p.status)}</span><span class="tt">${esc(p.label || p.title)}</span>${p.label ? `<span class="quiet" style="font-size:12px">${esc(p.title)}</span>` : ""}</button>`;
+document.getElementById("prevM").onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar() };
+document.getElementById("nextM").onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar() };
+document.getElementById("todayM").onclick = () => { const d = new Date(); month = new Date(d.getFullYear(), d.getMonth(), 1); renderCalendar() };
+
+/* ---------- In production */
+function renderProduction() {
+  const cols = (S.meta.columns || [["research","Research"],["script","Script"],["visuals","Visuals"],["edit","Edit"],["packaging","Package"],["publish","Ready to post"]]).filter(c => c[0] !== "live");
+  const order = cols.map(c => c[0]);
+  const board = document.getElementById("board");
+  board.style.setProperty("--cols", cols.length);
+  const KIND = { video: "Long video", short: "Short", post: "Post" };
+  board.innerHTML = cols.map(([k, l]) => { const items = S.projects.filter(p => p.column === k);
+    return `<div class="col"><h3>${l}<span class="num">${items.length}</span></h3>${items.map(p => `<article class="pcard item" data-project="${esc(p.id)}" tabindex="0" role="button" aria-label="Open ${esc(p.title)}"><div class="thumb">${p.media?.url ? `<img src="${esc(p.media.url)}" alt="" loading="lazy">` : placeholder("", "")}</div>
+      <div class="tags"><span class="tag">${esc(KIND[p.kind] || p.kind)}</span></div><h4>${esc(p.title)}</h4>
+      <div class="steps" aria-label="Stage ${order.indexOf(k) + 1} of ${order.length}">${order.map((_, n) => `<i class="${n <= order.indexOf(k) ? "on" : ""}"></i>`).join("")}</div>
+      <span class="ph">Now: ${esc(p.phase)}${p.drafts ? ` · ${p.drafts} post${p.drafts === 1 ? "" : "s"} drafted` : ""}</span></article>`).join("") || `<span class="quiet" style="font-size:13px">Nothing here</span>`}</div>` }).join("");
+  wireProjects(board);
+}
+function wireProjects(root) {
+  root.querySelectorAll("[data-project]").forEach(el => { el.onclick = () => openProject(el.dataset.project);
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(el.dataset.project) } } });
+}
+
+/* ---------- Published: the catalogue. Every video, Short and post is a numbered entry with a strip of platform blocks */
+const STRIP = ["youtube", "instagram", "tiktok", "x", "linkedin"];
+const CATP = { video: "VID", short: "SHT", post: "PST", mixed: "—" };
+function catNumbers(projs) {
+  const out = {}, seen = {};
+  [...projs].filter(p => !p.orphans && p.first_posted).sort((a, b) => String(a.first_posted).localeCompare(String(b.first_posted))).forEach(p => {
+    const k = CATP[p.kind] || "VID"; seen[k] = (seen[k] || 0) + 1; out[p.id] = `${k} ${String(seen[k]).padStart(2, "0")}` });
+  return out;
+}
+function strip(pieces) {
+  const st = {};
+  pieces.forEach(p => { const k = p.platform === "youtube-shorts" ? "youtube" : p.platform;
+    const s = p.status === "posted" ? "live" : ["scheduled", "ready"].includes(p.status) ? "sched" : null;
+    if (s && st[k] !== "live") st[k] = s });
+  return `<span class="strip" aria-label="${esc(STRIP.map(k => `${PLAT[k][0]} ${st[k] === "live" ? "live" : st[k] === "sched" ? "scheduled" : "not yet"}`).join(", "))}">${STRIP.map(k =>
+    `<i class="${st[k] === "live" ? "" : st[k] === "sched" ? "sched" : "no"}" style="--c:${PLAT[k][1]}" title="${esc(PLAT[k][0] + ": " + (st[k] === "live" ? "live" : st[k] === "sched" ? "scheduled" : "not posted yet"))}"></i>`).join("")}</span>`;
+}
+const stripLegend = () => `<div class="legend">${STRIP.map(k => `<span><i style="--c:${PLAT[k][1]}"></i>${esc(PLAT[k][0])}</span>`).join("")}<span><i style="--c:transparent;box-shadow:inset 0 0 0 1px var(--line-strong)"></i>Not posted there yet</span><span><i style="--c:transparent;outline:1px dashed var(--quiet);outline-offset:-1px"></i>Scheduled</span></div>`;
+function renderPublished() {
+  const live = S.pieces.filter(p => p.status === "posted");
+  const views = live.reduce((a, p) => a + (p.metrics?.views || 0), 0);
+  const pulled = live.map(p => p.metrics?.pulled_at).filter(Boolean).sort().pop();
+  document.getElementById("totals").innerHTML = [[num(views), "views across live posts"], [live.length, "posts live"], [S.projects.filter(p => p.column === "live" && ["video", "short"].includes(p.kind)).length, "videos and Shorts live"],
+    [S.pieces.filter(p => p.status === "ready").length, "ready, not posted yet"]].map(([b, s]) => `<button class="total" data-goto="analytics" aria-label="${esc(b + " " + s)}: open Analytics"><b>${b}</b><span>${s}</span></button>`).join("");
+  document.getElementById("pulled").textContent = pulled ? `Numbers pulled ${new Date(pulled).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. A dash means no number yet.` : "";
+  const posted = new Set(live.map(p => p.project));
+  const projs = S.projects.filter(p => p.column === "live" || posted.has(p.id));
+  const known = new Set(S.projects.map(p => p.id));
+  const orphans = S.pieces.filter(p => p.status === "posted" && !known.has(p.project));
+  if (orphans.length) projs.push({ id: "__orphans", kind: "mixed", title: "Not matched to a video yet", first_posted: null, views: orphans.reduce((a, p) => a + (p.metrics?.views || 0), 0), orphans: true });
+  const cat = catNumbers(projs);
+  const sortBy = store("studio.pubSort") || "views";
+  document.getElementById("pubSort").innerHTML = [["views", "By views"], ["date", "Newest"]].map(([k, l]) => `<button data-k="${k}" aria-pressed="${sortBy === k}">${l}</button>`).join("");
+  projs.sort((a, b) => sortBy === "views" ? (b.views || 0) - (a.views || 0) : String(b.first_posted || "").localeCompare(String(a.first_posted || "")));
+  const KIND = { video: "Long video", short: "Short", post: "Post", mixed: "Posts" };
+  document.getElementById("pubList").innerHTML = projs.map(pr => {
+    const mine = S.pieces.filter(p => pr.orphans ? !known.has(p.project) && p.status === "posted" : p.project === pr.id);
+    const nLive = mine.filter(p => p.status === "posted").length, nNext = mine.filter(p => ["scheduled", "ready"].includes(p.status)).length;
+    const isNew = pr.views == null && nLive;
+    const attrs = pr.orphans ? `data-orphans="1" tabindex="0" role="button"` : `data-project="${esc(pr.id)}" tabindex="0" role="button"`;
+    return `<article class="sleeve" ${attrs} aria-label="Open ${esc(pr.title)}"><div class="catno">${esc(cat[pr.id] || "—")}<small>${pr.first_posted ? esc(fmtDate(pr.first_posted)) : "Unmatched"}</small></div>
+      <div class="st"><h3>${esc(pr.title)}</h3><span class="quiet">${esc(KIND[pr.kind] || pr.kind || "")} · ${nLive} post${nLive === 1 ? "" : "s"} live${nNext ? ` · ${nNext} to go` : ""}</span></div>
+      ${pr.orphans ? "<span></span>" : strip(mine)}<div class="sv ${isNew ? "new" : ""}">${isNew ? "New" : pr.views != null ? num(pr.views) : "—"}${isNew ? "" : `<small>views</small>`}</div></article>`;
+  }).join("") || `<div class="empty">Nothing published yet. Posts show up here once the 9:00 check finds them live.</div>`;
+  document.getElementById("pubLegend").innerHTML = stripLegend();
+  const up = S.pieces.filter(p => (p.status === "scheduled" || S.posted[p.id]?.kind === "scheduled") && p.date && new Date(`${p.date}T${p.time || "23:59"}`) >= new Date()).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  const nx = up[0];
+  document.getElementById("pubNext").innerHTML = nx ? `<button class="signal item" data-piece="${esc(nx.id)}"><span class="caps">Next release${relTime(nx)}</span><b>${esc(nx.label || nx.title)}</b><span class="caps" style="color:var(--quiet)">${esc((PLAT[nx.platform] || [nx.platform])[0])} · ${esc(fmtDate(nx.date))}${nx.time ? " · " + esc(fmtTime(nx.time)) : ""}</span></button>
+    <h3 class="section-title" style="margin:8px 0 0">Release schedule</h3><div class="rel">${up.slice(1, 9).map(p => `<button class="relrow" data-piece="${esc(p.id)}"><b>${esc(fmtDate(p.date))}</b><span class="quiet">${p.time ? esc(fmtTime(p.time)) : ""}</span><span>${plat(p.platform)} <span class="rt">${esc(p.label || p.title)}</span></span></button>`).join("")}</div>`
+    : `<div class="empty">Nothing scheduled. Schedule a post from any piece and it shows here.</div>`;
+  document.querySelectorAll("#pubNext [data-piece]").forEach(b => b.onclick = () => openPiece(b.dataset.piece));
+  document.querySelectorAll("#pubSort [data-k]").forEach(b => b.onclick = () => { store("studio.pubSort", b.dataset.k); renderPublished() });
+  document.querySelectorAll("#pubList [data-orphans]").forEach(el => { const go = () => openDrawer(`<div class="dh"><span class="tag">Not matched to a video yet</span><button class="iconbtn" data-close aria-label="Close">×</button></div><p class="quiet" style="margin:0">The 9:00 check ties these to their video, or asks you which one.</p><div class="tiles">${orphans.map(tile).join("")}</div>`); el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go() } } });
+  document.querySelectorAll("#totals [data-goto]").forEach(b => b.onclick = () => showTab(b.dataset.goto));
+  wireProjects(document.getElementById("pubList"));
+}
+function relTime(p) {
+  const at = new Date(`${p.date}T${p.time || "09:00"}`); const h = Math.round((at - new Date()) / 36e5);
+  if (isNaN(h) || h < 0) return ""; return h < 48 ? `, in ${h} hour${h === 1 ? "" : "s"}` : `, in ${Math.round(h / 24)} days`;
+}
+
+/* ---------- Previews */
+const ICON = { reply: '<path d="M4 5h16v11H8l-4 4z"/>', repost: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', like: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  views: '<path d="M5 20V10M12 20V4M19 20v-7"/>', send: '<path d="M21 3 3 10l7 3 3 7z"/>', save: '<path d="M6 3h12v18l-6-4-6 4z"/>' };
+const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const avatar = () => `<span class="av">${S.meta.profile ? `<img src="${esc(S.meta.profile)}" alt="">` : ""}</span>`;
+const textHtml = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+const noImg = () => `<div class="noimg">No image saved for this post</div>`;
+function mediaBlock(p, cls = "fmedia") {
+  const slides = (p.slides || []).filter(s => s.url);
+  if (slides.length) return `<div class="${cls}"><div class="slides">${slides.map(s => `<img src="${esc(s.url)}" alt="">`).join("")}</div></div><div class="slides-count">${slides.length} slides · swipe</div>`;
+  return p.media?.url ? `<div class="${cls}"><img src="${esc(p.media.url)}" alt=""></div>` : "";
+}
+function caption(p, clampAt) {
+  if (!p.caption) return `<p class="ftext quiet">No caption saved for this post yet.</p>`;
+  if (!clampAt || p.caption.length <= clampAt) return `<p class="ftext">${textHtml(p.caption)}</p>`;
+  return `<p class="ftext clamp">${textHtml(p.caption)}</p><button class="more" data-more>…see more</button>`;
+}
+function frame(p) {
+  const m = p.metrics || {}, when = p.date ? fmtDate(p.date) : "Draft", name = p.creator_name || "Creator", handle = p.account || "";
+  if (p.platform === "x" || p.platform === "threads")
+    return `<div class="frame"><div class="fx">${avatar()}<div style="min-width:0"><div class="who"><b>${esc(name)}</b><span>${esc(handle)} · ${esc(when)}</span></div>${caption(p, p.platform === "threads" ? 500 : 0)}${mediaBlock(p)}
+      <div class="facts-bar"><span>${ic("reply")}${num(m.comments)}</span><span>${ic("repost")}${num(m.shares)}</span><span>${ic("like")}${num(m.likes)}</span><span>${ic("views")}${num(m.views)}</span></div></div></div></div>`;
+  if (p.platform === "linkedin")
+    return `<div class="frame li"><div class="head">${avatar()}<div><b>${esc(name)}</b><span>${esc(p.headline || "Creator")}</span><span>${esc(when)}</span></div></div>${caption(p, 220)}${mediaBlock(p)}
+      <div class="react"><span>${num(m.likes)} reactions</span><span>${num(m.comments)} comments · ${num(m.shares)} reposts</span></div><div class="acts"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div></div>`;
+  if (p.platform === "instagram" && (p.slides || []).some(s => s.url))
+    return `<div class="frame ig"><div class="top">${avatar()}<b>${esc(handle.replace(/^@/, ""))}</b></div><div class="sq"><div class="slides">${p.slides.filter(x => x.url).map(x => `<img src="${esc(x.url)}" alt="">`).join("")}</div></div><div class="slides-count">${p.slides.filter(x => x.url).length} slides · swipe</div><div class="acts">${ic("like")}${ic("reply")}${ic("send")}</div>
+      <div class="cap"><b>${num(m.likes)} likes</b></div><div class="cap">${caption(p, 120)}</div></div>`;
+  if (["instagram", "tiktok", "youtube-shorts"].includes(p.platform)) {
+    const img = firstImg(p);
+    return `<div class="phone">${img ? `<img src="${esc(img)}" alt="">` : noImg()}<span class="badge">${esc((PLAT[p.platform] || [p.platform])[0])}${p.platform === "instagram" ? " Reel" : ""}</span>
+      <div class="rail"><span>${ic("like")}<br>${num(m.likes)}</span><span>${ic("reply")}<br>${num(m.comments)}</span><span>${ic("send")}<br>${num(m.shares)}</span></div>
+      <div class="ov"><b>${esc(handle)}</b><p>${esc(p.caption || p.title)}</p></div></div>${p.caption ? `<div class="stack" style="gap:6px"><span class="label">Caption</span><p class="ftext" style="margin:0">${textHtml(p.caption)}</p></div>` : ""}`;
+  }
+  if (p.platform === "youtube")
+    return `<div class="frame yt"><div class="th">${p.media?.url ? `<img src="${esc(p.media.url)}" alt="">` : noImg()}</div><div class="row">${avatar()}<div><h4>${esc(p.title)}</h4><div class="sub">${esc(name)} · ${num(m.views)} views · ${esc(when)}</div></div></div></div>
+      ${p.caption ? `<div class="stack" style="gap:6px"><span class="label">Description</span>${caption(p, 300)}</div>` : ""}`;
+  return `<div class="frame fx">${caption(p)}${mediaBlock(p)}</div>`;
+}
+let lastFocus = null;
+function openDrawer(html) {
+  lastFocus = document.activeElement;
+  const dr = document.getElementById("drawer");
+  dr.innerHTML = html; dr.hidden = false; document.getElementById("backdrop").hidden = false;
+  dr.querySelector("[data-close]")?.focus();
+  dr.querySelectorAll("[data-close]").forEach(b => b.onclick = closeDrawer);
+  dr.querySelectorAll("[data-more]").forEach(b => b.onclick = () => { b.previousElementSibling.classList.remove("clamp"); b.remove() });
+  dr.querySelectorAll("[data-piece]").forEach(b => b.onclick = () => openPiece(b.dataset.piece));
+  dr.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => markPosted(b.dataset.id, b.dataset.mark));
+  dr.querySelectorAll("[data-send]").forEach(b => b.onclick = () => queuePost(b.dataset.id, b.dataset.send));
+  dr.querySelectorAll("[data-confirm]").forEach(b => b.onclick = () => confirmInClaude(b.dataset.confirm));
+  dr.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const p = S.pieces.find(x => x.id === b.dataset.copy);
+    try { await navigator.clipboard.writeText(p.caption); b.textContent = "Copied" } catch (e) { const t = dr.querySelector(".ftext"); const r = document.createRange(); r.selectNodeContents(t); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Selected: press copy" } });
+}
+function closeDrawer() { document.getElementById("drawer").hidden = true; document.getElementById("backdrop").hidden = true; lastFocus?.focus?.() }
+document.getElementById("backdrop").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("drawer").hidden) closeDrawer() });
+function openPiece(id) {
+  const p = S.pieces.find(x => x.id === id); if (!p) return;
+  const m = p.metrics || {}, proj = S.projects.find(x => x.id === p.project);
+  const nums = ["views", "likes", "comments", "shares", "reach", "saves"].filter(k => m[k] != null).map(k => `${num(m[k])} ${k}`).join(" · ");
+  openDrawer(`<div class="dh">${plat(p.platform)}<button class="iconbtn" data-close aria-label="Close preview">×</button></div>
+    <div class="stack" style="gap:6px"><div class="tags">${statusTag(p.status)}${p.format ? `<span class="tag">${esc(p.format)}</span>` : ""}</div><h2 style="margin:0;font:500 22px/1.25 var(--f-title)">${esc(p.label || p.title)}</h2>${p.label ? `<span class="quiet">${esc(p.title)}</span>` : ""}</div>
+    ${frame(p)}
+    ${p.caption ? `<button class="btn copybtn" data-copy="${esc(p.id)}">Copy caption</button>` : ""}
+    ${p.status !== "posted" ? sendForm(p) + postForm(p) : ""}
+    <dl class="facts-list"><dt>Status</dt><dd>${esc((STATUS[p.status] || [p.status])[0])}${p.date ? " · " + esc(new Date(p.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })) : " · not dated"}</dd>
+      <dt>Account</dt><dd>${esc(p.account || "–")}</dd><dt>From</dt><dd>${esc(proj ? proj.title : p.project)}</dd>
+      ${nums ? `<dt>Numbers</dt><dd>${nums}${m.pulled_at ? `<br><span class="quiet">pulled ${esc(new Date(m.pulled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}${m.source ? " from " + esc(m.source) : ""}</span>` : ""}</dd>` : ""}
+      ${/^https?:\/\//.test(p.url || "") ? `<dt>Live post</dt><dd><a href="${esc(p.url)}" target="_blank" rel="noopener">Open on ${esc((PLAT[p.platform] || [p.platform])[0])}</a></dd>` : ""}</dl>`);
+}
+function openProject(id) {
+  const pr = S.projects.find(x => x.id === id); if (!pr) return;
+  const cols = (S.meta.columns || []).filter(c => c[0] !== "live"), order = cols.map(c => c[0]), at = order.indexOf(pr.column);
+  const next = pr.column === "live" ? "Live. Numbers update every morning." : at >= 0 && at < order.length - 1 ? `Next: ${cols[at + 1][1]}` : pr.column === "publish" ? "Next: post it" : "";
+  const KIND = { video: "Long video", short: "Short", post: "Post" };
+  const mine = S.pieces.filter(p => p.project === id).sort((a, b) => ["scheduled", "ready", "draft", "planned", "in-production", "posted"].indexOf(a.status) - ["scheduled", "ready", "draft", "planned", "in-production", "posted"].indexOf(b.status) || String(a.date).localeCompare(String(b.date)));
+  const count = s => mine.filter(p => p.status === s).length;
+  const files = (pr.files || []).map(f => f.text
+    ? `<details><summary><span>${esc(f.label)}</span><span class="quiet">${esc(f.updated || "")}</span></summary><div class="path">${esc(f.path)}</div><pre>${esc(f.text)}</pre></details>`
+    : `<div class="f"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(f.label)}</span><span class="quiet">${esc([f.size, f.updated].filter(Boolean).join(" · "))}</span></div><div class="path">${esc(f.path)}</div></div>`).join("");
+  openDrawer(`<div class="dh"><span class="tag ${pr.kind === "post" ? "accent" : ""}">${KIND[pr.kind] || esc(pr.kind)}</span><button class="iconbtn" data-close aria-label="Close">×</button></div>
+    <div class="dcover${pr.media?.aspect === "9x16" || (!pr.media && pr.kind === "short") ? " v" : ""}">${pr.media?.url ? `<img src="${esc(pr.media.url)}" alt="">` : placeholder(pr.title, KIND[pr.kind] || pr.kind)}</div>
+    <div class="stack" style="gap:8px"><h2 style="margin:0;font:500 22px/1.25 var(--f-title)">${esc(pr.title)}</h2>
+      ${at >= 0 ? `<div class="steps">${order.map((_, n) => `<i class="${n <= at ? "on" : ""}"></i>`).join("")}</div>` : ""}
+      <span class="quiet">Now: ${esc(pr.phase)}${next ? ` · ${esc(next)}` : ""}</span>
+      <span class="quiet" style="font-size:13px">${[["posted", "live"], ["scheduled", "scheduled"], ["ready", "ready"], ["draft", "drafted"], ["planned", "planned"]].map(([s, w]) => count(s) ? `${count(s)} ${w}` : "").filter(Boolean).join(" · ") || "No posts yet"}${pr.views != null ? ` · ${num(pr.views)} views` : ""}</span></div>
+    ${(pr.coverage || []).length ? `<div class="stack" style="gap:8px"><span class="label">Where each piece is</span><div class="scroll-x"><table class="ptable cov"><thead><tr><td></td>${["youtube", "instagram", "tiktok", "linkedin", "x"].map(k => `<td class="n">${esc((PLAT[k === "youtube" ? "youtube" : k] || [k])[0])}</td>`).join("")}</tr></thead><tbody>
+      ${pr.coverage.map(c => `<tr><td>${esc(c.piece)}</td>${["youtube", "instagram", "tiktok", "linkedin", "x"].map(k => { const v = c.platforms[k];
+        return `<td class="n">${!v ? '<span class="quiet">·</span>' : v === "live" ? '<span class="tag good">Live</span>' : v === "sched" ? '<span class="tag accent">Scheduled</span>' : `<span class="tag accent" title="${esc(v)}">Queued</span>`}</td>` }).join("")}</tr>`).join("")}</tbody></table></div>
+      <span class="quiet" style="font-size:12px">A dot means that piece isn't on that platform yet.</span></div>` : ""}
+    ${mine.length ? `<div class="stack" style="gap:8px"><span class="label">Posts</span><div class="tiles">${mine.map(tile).join("")}</div></div>` : ""}
+    ${files ? `<div class="stack" style="gap:8px"><span class="label">Files</span><div class="files">${files}</div><span class="quiet" style="font-size:12px">Text files open here. Videos and images live in the project folder on your Mac.</span></div>` : ""}
+    <dl class="facts-list"><dt>Project</dt><dd>${esc(pr.id)}</dd>${pr.first_posted ? `<dt>First posted</dt><dd>${fmtDate(pr.first_posted)}</dd>` : ""}</dl>`);
+}
+function sendForm(p) {
+  if (!p.post_spec) return "";
+  const q = S.postqueue[p.id];
+  if (q && q.status === "needs_confirm") return `<div class="card stack" style="gap:8px;padding:14px"><span class="tag accent">Needs a one-word confirm</span>
+    <span class="quiet" style="font-size:13px">${esc(q.error || "The cloud run couldn't take this tap as your send it.")} Open Claude and reply with the line below; nothing posts until you do.</span>
+    <code style="white-space:pre-wrap;font-size:13px">${esc(q.confirm || "yes")}</code>
+    <div class="row"><button class="btn primary" data-confirm="${esc(p.id)}">Copy and open Claude</button></div></div>`;
+  if (q) return `<div class="card stack" style="gap:6px;padding:14px"><span class="tag accent">${q.at && new Date(q.at) > new Date() ? "Scheduled for " + esc(new Date(q.at).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "Posting at the next check (within the hour)"}</span>
+    <span class="quiet" style="font-size:13px">It goes out from ${esc(p.post_spec.master || p.post_spec.document || (p.post_spec.images || [])[0] || "the caption")} through your connected ${esc((PLAT[p.platform] || [p.platform])[0])} account, then shows here as posted.</span></div>`;
+  const ai = p.post_spec.platform === "tiktok" ? `<label class="quiet" style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ai-${esc(p.id)}" checked> Label as AI-generated (TikTok asks; your twin and voice clone count)</label>` : "";
+  return `<div class="card stack" style="gap:10px;padding:14px"><span class="label">Post it from here</span>
+    <span class="quiet" style="font-size:13px">Sends ${esc(p.post_spec.master ? "the master video" : p.post_spec.document ? "the PDF carousel" : p.post_spec.images ? p.post_spec.images.length + " slides" : "the text")} with the caption shown above.</span>${ai}
+    <div class="row"><button class="btn primary" data-send="now" data-id="${esc(p.id)}">Post now</button>
+      <input id="qs-${esc(p.id)}" type="datetime-local" aria-label="Post at" style="font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field);color:var(--ink)">
+      <button class="btn" data-send="later" data-id="${esc(p.id)}">Schedule</button></div></div>`;
+}
+async function queuePost(id, when) {
+  const status = document.getElementById("status");
+  if (!db) { status.textContent = "Posting needs you signed in to claude.ai as this page's owner."; return }
+  const p = S.pieces.find(x => x.id === id);
+  let at = new Date();
+  if (when === "later") { const v = document.getElementById("qs-" + id)?.value; if (!v) { status.textContent = "Pick the date and time first."; return } at = new Date(v) }
+  const spec = { ...p.post_spec };
+  if (spec.platform === "tiktok") spec.ai_generated = document.getElementById("ai-" + id)?.checked ? "yes" : "no";
+  try { if (!window.studio?.approve) throw new Error("this Studio can't record your approval");
+    // One tap = one approval entry (Post now / Schedule, scoped to exactly this post) plus the queued post it covers.
+    const r = await window.studio.approve({ action: "post", piece: id, when, at: at.toISOString(), ...(spec.platform === "tiktok" ? { ai_generated: spec.ai_generated } : {}) });
+    S.postqueue = { ...(S.postqueue || {}), [id]: r.postqueue || { piece: id, at: at.toISOString() } };
+    status.textContent = when === "now" ? "Queued. It posts at the next check, within the hour." : "Scheduled."; openPiece(id) }
+  catch (e) { status.textContent = `Not queued: ${e?.message || "the database didn't answer"}. Nothing was sent; try again.` }
+}
+function postForm(p) {
+  const mark = S.posted[p.id];
+  if (mark) return `<div class="card stack" style="gap:6px;padding:14px"><span class="tag ${mark.kind === "posted" ? "good" : "accent"}">${mark.kind === "posted" ? "Marked posted" : "Marked scheduled for " + esc(mark.scheduled_for || "")}</span><span class="quiet" style="font-size:13px">The next check finds it on ${esc((PLAT[p.platform] || [p.platform])[0])}, ties it to this video and starts tracking its numbers.</span></div>`;
+  return `<div class="card stack" style="gap:10px;padding:14px"><span class="label">Posted it yourself?</span>
+    <input id="pl-${esc(p.id)}" type="url" placeholder="Link to the live post (optional)" style="font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field);color:var(--ink)">
+    <div class="row"><button class="btn good" data-mark="posted" data-id="${esc(p.id)}">I posted this</button>
+      <input id="ps-${esc(p.id)}" type="datetime-local" aria-label="Scheduled time" style="font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field);color:var(--ink)">
+      <button class="btn" data-mark="scheduled" data-id="${esc(p.id)}">I scheduled it</button></div></div>`;
+}
+async function markPosted(id, kind) {
+  const status = document.getElementById("status");
+  if (!db) { status.textContent = "Saving needs you signed in to claude.ai as this page's owner."; return }
+  const url = (document.getElementById("pl-" + id)?.value || "").trim(), when = document.getElementById("ps-" + id)?.value || "";
+  if (kind === "scheduled" && !when) { status.textContent = "Pick the scheduled date and time first."; return }
+  const p = S.pieces.find(x => x.id === id);
+  const mark = { piece: id, platform: p.platform, project: p.project, kind, url: url || null, scheduled_for: kind === "scheduled" ? when : null, marked_at: new Date().toISOString() };
+  status.textContent = "Saving…";
+  try { await db.collection("posted").doc(id.replace(/[^A-Za-z0-9_\-.~:@+]/g, "-")).set(mark); S.posted = { ...S.posted, [id]: mark };
+    status.textContent = kind === "posted" ? "Marked posted. The next check confirms it." : "Marked scheduled."; openPiece(id) }
+  catch (e) { status.textContent = `Not saved: ${e?.message || "the database didn't answer"}. Try again.` }
+}
+function openDay(k) {
+  const list = S.pieces.filter(p => p.date === k && visible(p));
+  openDrawer(`<div class="dh"><h2 style="margin:0;font:500 22px var(--f-title)">${esc(new Date(k + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</h2><button class="iconbtn" data-close aria-label="Close">×</button></div><div class="tiles">${list.map(tile).join("")}</div>`);
+}
+
+/* ---------- data */
+/* ---------- Analytics: meta/analytics (studio_data.py analytics(), from the releases bank) */
+let anaPeriod = store("studio.anaPeriod") || "28", anaSort = "views";
+const pct = v => v == null ? "–" : `${v.toFixed(v < 10 ? 1 : 0)}%`;
+const xu = v => v == null ? `<span class="quiet">–</span>` : `<span class="xu ${v >= 1.5 ? "hi" : v < 0.67 ? "lo" : ""}">${v.toFixed(1)}×</span>`;
+const PLAT_OF = p => p === "youtube" ? "youtube" : p;
+function anaPosts() {
+  const all = (S.ana?.posts || []).filter(p => p.views != null);
+  if (anaPeriod === "all") return all;
+  const since = new Date(); since.setDate(since.getDate() - Number(anaPeriod));
+  return all.filter(p => p.date && new Date(p.date + "T12:00:00") >= since);
+}
+function sumBy(list, key) {
+  const out = {};
+  list.forEach(p => { const k = key(p) ?? "–", g = out[k] = out[k] || { posts: 0, views: 0, likes: 0, comments: 0, shares: 0, list: [] };
+    g.posts++; g.views += p.views || 0; g.likes += p.likes || 0; g.comments += p.comments || 0; g.shares += p.shares || 0; g.list.push(p.views || 0) });
+  Object.values(out).forEach(g => { const s = [...g.list].sort((a, b) => a - b), m = s.length >> 1; g.median = s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0 });
+  return Object.entries(out).sort((a, b) => b[1].views - a[1].views);
+}
+const pieceFor = url => S.pieces.find(x => x.url === url);
+function renderAnalytics() {
+  const el = document.getElementById("anaKpis"); if (!el) return;
+  const periods = [["7", "7 days"], ["28", "28 days"], ["all", "All time"]];
+  const pe = document.getElementById("anaPeriod");
+  pe.innerHTML = periods.map(([k, l]) => `<button data-per="${k}" aria-pressed="${anaPeriod === k}">${l}</button>`).join("");
+  pe.querySelectorAll("button").forEach(b => b.onclick = () => { anaPeriod = b.dataset.per; store("studio.anaPeriod", anaPeriod); renderAnalytics() });
+  if (!S.ana) { el.innerHTML = `<div class="empty">${db ? "Loading numbers…" : "Open this page signed in to claude.ai"}</div>`; return }
+  const posts = anaPosts(), views = posts.reduce((a, p) => a + p.views, 0);
+  const inter = posts.reduce((a, p) => a + (p.likes || 0) + (p.comments || 0) + (p.shares || 0) + (p.saves || 0), 0);
+  const yt = posts.filter(p => p.platform === "youtube");
+  const watchH = yt.reduce((a, p) => a + (p.watch_min || 0), 0) / 60, subs = yt.reduce((a, p) => a + (p.subs || 0), 0);
+  const pulled = (S.ana.posts || []).map(p => p.pulled).filter(Boolean).sort().pop();
+  document.getElementById("anaNote").textContent = `How your posts are doing, by platform, format and video, for posts first published in the period. Each post is compared with your usual: the median of the same platform and format.${pulled ? " Numbers pulled " + new Date(pulled).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + "." : ""}${S.ana.personal_left_out ? ` ${S.ana.personal_left_out} personal posts are left out.` : ""}`;
+  el.innerHTML = [[num(views), "views"], [posts.length, "posts measured"], [num(posts.length ? Math.round(views / posts.length) : null), "views per post"],
+    [views ? pct(100 * inter / views) : "–", "engagement per view"], [watchH ? watchH.toFixed(1) : "–", "YouTube watch hours"], [subs || "–", "subscribers from these videos"]]
+    .map(([b, s]) => `<div class="total"><b>${b}</b><span>${s}</span></div>`).join("");
+  // views by platform: one bar per platform, scaled to the largest
+  const plats = sumBy(posts, p => p.platform), maxV = Math.max(1, ...plats.map(([, g]) => g.views));
+  document.getElementById("anaPlat").innerHTML = plats.length ? `<div class="prows">${plats.map(([k, g]) => `<div class="prow bar"><span class="pb" style="--c:${(PLAT[PLAT_OF(k)] || [])[1] || "var(--quiet)"}"></span><span class="pn">${esc((PLAT[PLAT_OF(k)] || [k])[0])}<small>${g.posts} post${g.posts === 1 ? "" : "s"} · usual ${num(Math.round(g.median))}</small></span>
+    <span class="pv">${num(g.views)}</span><span class="track"><span class="fill" style="width:${Math.max(2, 100 * g.views / maxV)}%;background:${(PLAT[PLAT_OF(k)] || [])[1] || "var(--ink)"}"></span></span></div>`).join("")}</div>` : `<div class="empty">No posts in this period.</div>`;
+  // total views over time (carried forward), drawn only with 2+ days
+  const s = S.ana.series || [];
+  document.getElementById("anaTrend").innerHTML = s.length < 2 ? `<div class="empty">The daily pull started on ${s[0] ? fmtDate(s[0].date) : "Oct 18"}; the line appears after a second day of numbers.</div>` : (() => {
+    const W = 1100, H = 200, P = 32, mx = Math.max(...s.map(d => d.views)), mn = 0;
+    const X = i => P + i * (W - 2 * P) / (s.length - 1), Y = v => H - P - (v - mn) * (H - 2 * P) / Math.max(1, mx - mn);
+    const pts = s.map((d, i) => `${X(i).toFixed(1)},${Y(d.views).toFixed(1)}`).join(" ");
+    return `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Total views by day, from ${num(s[0].views)} to ${num(s[s.length - 1].views)}">
+      <line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="axis"/><polyline points="${pts}" class="ln"/>
+      ${s.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d.views)}" r="3.5" class="pt"/><text x="${X(i)}" y="${H - 8}" class="tx" text-anchor="middle">${esc(fmtDate(d.date))}</text><text x="${X(i)}" y="${Y(d.views) - 10}" class="tx strong" text-anchor="middle">${num(d.views)}</text>`).join("")}</svg>
+      <p class="quiet" style="margin:0;font-size:12.5px">Posts measured: ${s.map(d => d.posts).join(" → ")}. Until every post is pulled each morning, part of each rise is newly measured posts.</p>` })();
+  // top posts
+  const sorts = [["views", "Most views"], ["x", "Best vs usual"], ["eng", "Most engaging"]];
+  const so = document.getElementById("anaSort");
+  so.innerHTML = sorts.map(([k, l]) => `<button data-sort="${k}" aria-pressed="${anaSort === k}">${l}</button>`).join("");
+  so.querySelectorAll("button").forEach(b => b.onclick = () => { anaSort = b.dataset.sort; renderAnalytics() });
+  const key = { views: p => p.views, x: p => p.x_usual ?? -1, eng: p => p.eng ?? -1 }[anaSort];
+  const top = [...posts].sort((a, b) => key(b) - key(a)).slice(0, 12);
+  document.getElementById("anaTop").innerHTML = top.length ? `<table class="ptable ana"><thead><tr><td>Post</td><td>Platform</td><td class="n">Views</td><td class="n">vs usual</td><td class="n hide-s">Engagement</td><td class="n hide-s">Likes</td><td class="n hide-s">Comments</td><td class="n hide-s">Saves or reach</td></tr></thead><tbody>
+    ${top.map(p => { const pc = pieceFor(p.url); return `<tr ${pc ? `data-row="${esc(pc.id)}" tabindex="0"` : ""}><td><span class="pt-title">${esc(p.label || p.title)}</span>${p.label ? `<br><span class="quiet" style="font-size:12px">${esc(p.title)}</span>` : ""}</td><td>${plat(PLAT_OF(p.platform))}<br><span class="quiet" style="font-size:12px">${esc(fmtDate(p.date))}</span></td>
+      <td class="n num">${num(p.views)}</td><td class="n">${xu(p.x_usual)}</td><td class="n hide-s">${pct(p.eng)}</td><td class="n hide-s">${num(p.likes)}</td><td class="n hide-s">${num(p.comments)}</td><td class="n hide-s">${p.saves != null ? num(p.saves) + " saves" : p.reach != null ? num(p.reach) + " reach" : p.impressions != null ? num(p.impressions) + " impr." : "–"}</td></tr>` }).join("")}</tbody></table>` : `<div class="empty">No posts in this period.</div>`;
+  // by format and by video
+  const table = (rows, label) => rows.length ? `<table class="ptable ana"><thead><tr><td>${label}</td><td class="n">Posts</td><td class="n">Views</td><td class="n">Median</td></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<div class="empty">No posts in this period.</div>`;
+  document.getElementById("anaForm").innerHTML = table(sumBy(posts, p => p.form).map(([k, g]) => `<tr><td>${esc((S.ana.forms || {})[k] || k)}</td><td class="n num">${g.posts}</td><td class="n num">${num(g.views)}</td><td class="n num">${num(Math.round(g.median))}</td></tr>`), "Format");
+  document.getElementById("anaVideo").innerHTML = table(sumBy(posts, p => p.vid || "–").map(([k, g]) => { const pr = S.projects.find(x => x.id === k);
+    return `<tr ${pr ? `data-proj="${esc(k)}" tabindex="0"` : ""}><td>${esc(pr ? pr.title : (posts.find(p => (p.vid || "–") === k) || {}).title || k)}</td><td class="n num">${g.posts}</td><td class="n num">${num(g.views)}</td><td class="n num">${num(Math.round(g.median))}</td></tr>` }), "Video");
+  document.getElementById("anaYt").innerHTML = yt.length ? `<table class="ptable ana"><thead><tr><td>Video</td><td class="n">Views</td><td class="n">Watch time</td><td class="n">Avg viewed</td><td class="n hide-s">Avg duration</td><td class="n hide-s">Subscribers</td></tr></thead><tbody>
+    ${[...yt].sort((a, b) => b.views - a.views).map(p => { const pc = pieceFor(p.url); return `<tr ${pc ? `data-row="${esc(pc.id)}" tabindex="0"` : ""}><td>${esc(p.label || p.title)}${p.label ? `<br><span class="quiet" style="font-size:12px">${esc(p.title)}</span>` : ""}</td><td class="n num">${num(p.views)}</td>
+      <td class="n num">${p.watch_min != null ? num(p.watch_min) + " min" : "–"}</td><td class="n num">${p.avg_view_pct_bad ? `<span class="quiet" title="YouTube reported more than 100%; held back">check</span>` : pct(p.avg_view_pct)}</td><td class="n num hide-s">${p.avd_s != null ? `${Math.floor(p.avd_s / 60)}:${String(p.avd_s % 60).padStart(2, "0")}` : "–"}</td><td class="n num hide-s">${p.subs ?? "–"}</td></tr>` }).join("")}</tbody></table>` : `<div class="empty">No YouTube posts in this period.</div>`;
+  const folMap = S.ana.followers || {};
+  const folRows = STRIP.map(k => [k, folMap[k] || []]);
+  const folSum = folRows.reduce((a, [, pts]) => a + (pts.length ? pts[pts.length - 1].count : 0), 0);
+  document.getElementById("folTotal").textContent = folSum ? `${num(folSum)} across platforms` : "";
+  document.getElementById("anaFol").innerHTML = `<div class="prows">${folRows.map(([k, pts]) => { const last = pts[pts.length - 1], first = pts[0], ch = pts.length > 1 ? last.count - first.count : null;
+      return `<div class="prow"><span class="pb" style="--c:${PLAT[k][1]}"></span><span class="pn">${esc(PLAT[k][0])}<small>${esc(last ? last.account || "" : "Not read yet")}</small></span>
+        <span class="pv">${last ? num(last.count) : "—"}</span><span class="pc">${ch == null ? (last ? `since ${esc(fmtDate(first.date))}` : "") : `<span class="xu ${ch > 0 ? "hi" : ""}">${ch > 0 ? "+" : ""}${ch}</span> since ${esc(fmtDate(first.date))}`}</span></div>` }).join("")}</div>
+    <p class="quiet note">Read every morning by the 9:00 check; growth shows from the second day.</p>`;
+  document.querySelectorAll("#analytics tr[data-row]").forEach(tr => { tr.onclick = () => openPiece(tr.dataset.row); tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPiece(tr.dataset.row) } } });
+  document.querySelectorAll("#analytics tr[data-proj]").forEach(tr => { tr.onclick = () => openProject(tr.dataset.proj); tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(tr.dataset.proj) } } });
+}
+/* ---------- Ideas run: last run, next run, Refresh ideas.
+   The page can't run skills. Refresh writes requests/ideas-run; the Mac's hourly post-queue task (7:05 to 23:05) starts
+   the ideas-run scheduled task when it sees it, and the run deletes the request when it ends (docs/operations.md). */
+const RUN_STALE_DAYS = 4, REQ_STUCK_HOURS = 4;
+const dayStr = d => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const timeStr = d => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+function nextRun(now = new Date()) {   /* Monday and Thursday 07:30 local */
+  for (let n = 0; n < 8; n++) { const d = new Date(now); d.setDate(now.getDate() + n); d.setHours(7, 30, 0, 0);
+    if ((d.getDay() === 1 || d.getDay() === 4) && d > now) return d }
+}
+function renderRunBar() {
+  const el = document.getElementById("runBar"); if (!el) return;
+  if (!db) { el.innerHTML = ""; return }
+  const run = S.run || {}, last = run.date ? new Date(run.date + "T12:00:00") : null;
+  const ageDays = last ? Math.floor((Date.now() - last) / 864e5) : null, late = ageDays == null || ageDays > RUN_STALE_DAYS;
+  const req = S.req, at = req && new Date(req.started_at || req.requested_at), stuck = req && (req.status === "failed" || (Date.now() - at) / 36e5 > REQ_STUCK_HOURS);
+  const lastTxt = last ? `Last run <b>${esc(dayStr(last))}</b>${run.added != null ? ` · ${run.added} ideas added` : ""}` : "No run recorded yet";
+  const reqTxt = !req ? "" : req.status === "failed" ? `<span class="late">The Mac couldn't start the run${req.error ? ": " + esc(req.error) : ""}. Ask again, or start it in a session.</span>`
+    : stuck ? `<span class="late">Refresh asked for ${esc(dayStr(at))} ${esc(timeStr(at))} hasn't finished. Check that the Claude app is open on the Mac, then ask again.</span>`
+    : req.status === "started" ? `<span>Running now, started ${esc(timeStr(at))}. New ideas show up here when it ends.</span>`
+    : `<span>Refresh asked for at ${esc(timeStr(at))}. It starts at the next hourly check on the Mac (7:05 to 23:05, Claude app open).</span>`;
+  el.innerHTML = `<div class="rinfo"><span>${lastTxt}</span>${late && !req ? `<span class="late">${last ? `No run for ${ageDays} days` : "The research run hasn't reached this page"}: check the ideas-run task on the Mac</span>` : ""}<span>Next scheduled ${esc(dayStr(nextRun()))} 7:30</span>${reqTxt}</div>
+    <button class="btn${late ? " primary" : ""}" id="refreshIdeas"${req && !stuck ? " disabled" : ""}>${req && !stuck ? (req.status === "started" ? "Running…" : "Refresh asked for") : "Refresh ideas"}</button>`;
+  const b = document.getElementById("refreshIdeas"); if (b) b.onclick = requestRefresh;
+}
+async function requestRefresh() {
+  const status = document.getElementById("status");
+  if (!db) { status.textContent = "Saving needs you signed in to claude.ai as this page's owner."; return }
+  status.textContent = "Asking the Mac to run the ideas research…";
+  try { const body = { kind: "ideas-run", status: "requested", requested_at: new Date().toISOString() };
+    await db.collection("requests").doc("ideas-run").set(body); S.req = body; status.textContent = "Saved. It starts at the next hourly check."; renderRunBar() }
+  catch (e) { status.textContent = `Not saved: ${e?.message || "the database didn't answer"}. Try again.` }
+}
+/* ---------- Approvals (#40): this week's posts, and the monthly still-OK card. meta/approvals comes from the Mac's ledger. */
+const monday = d => { const m = new Date(d); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return iso(m) };
+const weekPosts = wk => { const end = new Date(wk + "T12:00:00"); end.setDate(end.getDate() + 7);
+  return S.pieces.filter(p => p.post_spec && p.date && p.time && p.status !== "posted" && p.date >= wk && p.date < iso(end)) };
+const liveApprovals = () => ((S.approvals && S.approvals.entries) || []).filter(e => !e.ended && !S.approvalTaps[e.id]);
+function renderApprovals() {
+  const el = document.getElementById("approvalsBar"); if (!el) return;
+  const now = new Date(), next = new Date(now); next.setDate(next.getDate() + 7);
+  const weeks = [monday(now), monday(next)].filter(wk => weekPosts(wk).length);
+  const rows = weeks.map(wk => { const n = weekPosts(wk).length, ok = liveApprovals().filter(e => e.scope_type === "slate" && e.scope_id === "week-" + wk).pop() || S.approvalTaps["week-" + wk];
+    const label = `${wk === monday(now) ? "This week" : "Next week"} (from ${esc(fmtDate(wk))}): ${n} post${n === 1 ? "" : "s"} dated`;
+    return `<div class="card row" style="gap:10px;padding:12px 14px;justify-content:space-between"><span>${label}${ok ? ` · <span class="tag good">Approved ${esc(ok.created ? fmtDate(iso(new Date(ok.created))) : "")}: ${(n => `${n} post${n === 1 ? "" : "s"}`)(ok.items_count ?? (ok.items || []).length)}</span>` : ""}</span>
+      <button class="btn${ok ? "" : " primary"}" data-week="${wk}">${ok ? "Update approval" : "Approve these posts"}</button></div>` });
+  const due = liveApprovals().filter(e => e.scope_type === "decision_type" && (now - new Date(e.last_confirmed || e.created)) > 30 * 864e5);
+  if (due.length) rows.push(`<div class="card stack" style="gap:8px;padding:14px"><span class="label">Still OK?</span><span class="quiet" style="font-size:13px">These standing approvals let the agent go ahead without asking. Keep each one, or withdraw it.</span>
+    ${due.map(e => `<div class="row" style="gap:8px;justify-content:space-between"><span><b>${esc(e.scope_id)}</b> · <span class="quiet">"${esc(e.words)}"</span></span><span class="row" style="gap:6px"><button class="btn" data-keep="${esc(e.id)}">Still OK</button><button class="btn" data-withdraw="${esc(e.id)}">Withdraw</button></span></div>`).join("")}</div>`);
+  el.innerHTML = rows.join("");
+  el.querySelectorAll("[data-week]").forEach(b => b.onclick = () => approveWeek(b.dataset.week, b));
+  el.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => markApproval("confirm", b.dataset.keep, b));
+  el.querySelectorAll("[data-withdraw]").forEach(b => b.onclick = () => markApproval("revoke", b.dataset.withdraw, b));
+}
+async function approveWeek(wk, b) {
+  const status = document.getElementById("status");
+  if (!window.studio?.approve) { status.textContent = "This Studio can't record your approval."; return }
+  b.disabled = true; status.textContent = "Recording your approval…";
+  try { const r = await window.studio.approve({ action: "slate", week: wk }); S.approvalTaps["week-" + wk] = r.entry;
+    status.textContent = `${r.entry.replaces?.length ? "Updated: this replaces your earlier approval. " : "Approved "}${r.entry.items.length} posts, each goes out once at its time. Anything added or changed after this needs a new tap.`; renderApprovals() }
+  catch (e) { b.disabled = false; status.textContent = `Not approved: ${e?.message || "Studio didn't answer"}. Nothing will post; try again.` }
+}
+async function markApproval(action, id, b) {
+  const status = document.getElementById("status");
+  b.disabled = true;
+  try { await window.studio.approve({ action, id }); S.approvalTaps[id] = action; status.textContent = action === "revoke" ? "Withdrawn. The agent asks again next time." : "Kept."; renderApprovals() }
+  catch (e) { b.disabled = false; status.textContent = `Not saved: ${e?.message || "Studio didn't answer"}. Try again.` }
+}
+async function confirmInClaude(id) {
+  const q = S.postqueue[id] || {};
+  try { await navigator.clipboard.writeText(q.confirm || "yes") } catch {}
+  window.open("https://claude.ai/code", "_blank", "noopener");
+}
+function renderAll() { renderShell(); renderRunBar(); renderSlate(); renderIdeas(); renderCalendar(); renderApprovals(); renderProduction(); renderPublished(); renderAnalytics(); window.StudioMake?.render() }
+showTab((location.hash || "").slice(1) || store("studio.tab") || "ideas");
+showIdeas(store("studio.ideas") === "week" ? "week" : "slate");
+renderAll();
+(async () => {
+  const slow = setTimeout(() => { if (!S.meta.as_of) document.getElementById("status").textContent = "Couldn't load your studio data in this app yet. If it stays empty, open the link in your phone's browser signed in to claude.ai." }, 10000);
+  db = await window.claude?.use?.("db") ?? null;
+  if (!db) clearTimeout(slow);
+  if (!db) { Object.assign(S.loaded, { slate: 1, ideas: 1 }); renderAll(); document.getElementById("status").textContent = "Open this page signed in to claude.ai to see your studio."; return }
+  const docs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+  const on = (name, fn) => db.collection(name).onSnapshot(s => { S.loaded[name] = 1; fn(s); renderAll() });
+  on("ideas", s => S.ideas = docs(s).sort((a, b) => (b.demand || 0) - (a.demand || 0)));
+  on("topics", s => S.topics = docs(s).sort((a, b) => (a.rank || 99) - (b.rank || 99)));
+  on("decisions", s => S.decisions = Object.fromEntries(docs(s).map(d => [d.id, d])));
+  on("slate", s => S.slate = s.docs.map(d => ({ idea: d.id, ...d.data() })));
+  on("lanes", s => S.lanes = Object.fromEntries(docs(s).map(d => [d.id, d])));
+  on("pieces", s => S.pieces = docs(s).map(p => ({ ...p, id: p.id })));
+  on("projects", s => S.projects = docs(s));
+  on("posted", s => S.posted = Object.fromEntries(docs(s).map(d => [d.piece, d])));
+  on("postqueue", s => S.postqueue = Object.fromEntries(docs(s).map(d => [d.piece, d])));
+  db.doc("meta/studio").onSnapshot(s => { S.meta = s.data() || {}; renderAll() });
+  db.doc("meta/analytics").onSnapshot(s => { S.ana = s.data() || null; renderAnalytics() });
+  db.doc("meta/approvals").onSnapshot(s => { S.approvals = s.data() || null; renderApprovals() });
+  db.doc("meta/run").onSnapshot(s => { S.run = s.data() || null; renderRunBar() });
+  db.doc("requests/ideas-run").onSnapshot(s => { S.req = s.data() || null; renderRunBar() });
+})();
+</script>
+<script src="/studio-make.js"></script>

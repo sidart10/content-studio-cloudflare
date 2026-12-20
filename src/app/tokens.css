@@ -1,0 +1,119 @@
+/* Studio design tokens. The look and the rules behind each value are in DESIGN.md.
+   The film-slate look (2026-12-17, after OpenMontage's Backlot board): near-black, three raised surfaces, one amber
+   accent (live, or waiting on the creator), green for done only, red for failed only. Light mode is cream paper with a rust
+   accent. The "glass" names stay for the floating layer (top bar, tab bar, sheets), now solid and hairlined. */
+:root {
+  color-scheme: dark light;
+
+  /* Signal orange: next, selected, needs-you. Never decoration. */
+  --signal: #f0a83c;
+  --signal-ink: #1a1206;            /* text on a signal fill: 7.4:1 */
+  --signal-text: #f0a83c;           /* orange words on the ground: 7.0:1 on --ground */
+  --signal-wash: rgba(240, 168, 60, .13);
+
+  /* Status, from the iOS system palette (dark variants) */
+  --red: #e5544b;
+  --red-wash: rgba(229, 84, 75, .15);
+  --green: #4fc283;
+  --green-wash: rgba(79, 194, 131, .14);
+  --yellow: #f0a83c;
+  --blue: #a0a0a9;
+
+  /* Content layer */
+  --ground: #0a0a0c;                /* app background, behind everything (OLED black, like iOS dark) */
+  --surface: #101013;               /* grouped cells and cards */
+  --surface-2: #16161a;             /* a control inside a cell, pressed cell */
+  --surface-3: #1c1c21;
+  --hairline: #232329;/* iOS separator */
+
+  /* Labels: iOS label hierarchy. Tertiary is for glyphs only, never for words (the creator: every word readable on a phone). */
+  --label: #ececef;
+  --label-2: #a0a0a9; /* 10.4:1 on --surface */
+  --label-3: #5f5f68;
+
+  /* Liquid Glass (regular variant): blur + saturation, a tint that keeps text legible, a specular rim */
+  --glass-tint: rgba(16, 16, 19, .92);
+  --glass-tint-strong: rgba(22, 22, 26, .97);
+  --glass-blur: blur(14px);
+  --glass-rim: inset 0 0 0 1px #232329;
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  --glass-lens: rgba(240, 168, 60, .13);   /* the selected-tab lens */
+  --scrim: rgba(0, 0, 0, .45);
+
+  /* Platforms: dots only */
+  --p-youtube: #ff3b30; --p-shorts: #ff6961; --p-x: #e5e5ea; --p-linkedin: #3d8bfd; --p-instagram: #e1306c;
+  --p-tiktok: #25f4ee; --p-threads: #aeaeb2;
+
+  /* Type: the system font (SF Pro on the phone). iOS text styles, px = pt. Nothing on screen is smaller than 13. */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-round: ui-rounded, -apple-system, "SF Pro Rounded", system-ui, sans-serif;
+  --t-large: 700 34px/41px var(--font);     /* large title */
+  --t-title2: 700 22px/28px var(--font);
+  --t-title3: 600 20px/25px var(--font);
+  --t-headline: 600 17px/22px var(--font);
+  --t-body: 400 17px/22px var(--font);
+  --t-callout: 400 16px/21px var(--font);
+  --t-subhead: 400 15px/20px var(--font);
+  --t-footnote: 400 13px/18px var(--font);
+  --t-tab: 600 11px/13px var(--font);       /* tab labels only, under a 26px glyph, as in iOS */
+
+  /* Space: 4-pt grid; iOS margins */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+  --margin: 16px;
+  --tap: 44px;                               /* minimum touch target */
+
+  /* Shape: concentric radii. Cards 14, controls inside 10, capsules for buttons and the tab bar, sheets 28 */
+  --r-card: 6px; --r-ctl: 4px; --r-sheet: 10px; --r-pill: 4px;
+
+  /* Motion: exponential ease-out, springy for glass */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: cubic-bezier(.32, 1.12, .5, 1);
+  --dur-1: 160ms; --dur-2: 280ms; --dur-3: 420ms;
+
+  /* Safe areas */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --tabbar-h: 62px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --signal: #b4481e;
+    --signal-ink: #fff8ef;           /* white on #c2410c-ish fill is checked on buttons via --signal-fill */
+    --signal-text: #b4481e;          /* 5.6:1 on --ground, 6.0:1 on white */
+    --signal-wash: rgba(180, 72, 30, .11);
+    --red: #b3261e; --red-wash: rgba(179, 38, 30, .10);
+    --green: #2f7d4f; --green-wash: rgba(47, 125, 79, .12);
+    --yellow: #b4481e; --blue: #5c5241;
+    --ground: #efe7d6;
+    --surface: #f7f1e4;
+    --surface-2: #e9e0cc;
+    --surface-3: #dfd5be;
+    --hairline: #d2c6aa;
+    --label: #29231a;
+    --label-2: #5c5241;  /* 8.6:1 on white */
+    --label-3: #9a8e76;
+    --glass-tint: rgba(247, 241, 228, .94);
+    --glass-tint-strong: rgba(247, 241, 228, .98);
+    --glass-rim: inset 0 0 0 1px #d2c6aa;
+    --glass-shadow: 0 10px 30px rgba(41, 35, 26, .14);
+    --glass-lens: rgba(180, 72, 30, .11);
+    --scrim: rgba(0, 0, 0, .25);
+    --p-x: #1c1c1e; --p-tiktok: #00b8b0; --p-threads: #636366;
+  }
+}
+
+/* A signal fill that carries white or dark text at 4.5:1 or better in both schemes */
+:root { --signal-fill: var(--signal); }
+@media (prefers-color-scheme: light) { :root { --signal-fill: #b4481e; } }
+
+/* Reduce transparency (iOS setting maps to this media query in Safari): glass turns solid */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-tint: var(--surface); --glass-tint-strong: var(--surface); --glass-blur: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --label-2: var(--label); --hairline: var(--label-3); }
+}

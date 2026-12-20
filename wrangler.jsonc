@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "content-studio",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  // Protect the entire hostname behind Cloudflare Access (owner login + service token for CLI sync).
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/public",
+    "binding": "ASSETS",
+    // Verify identity before serving static assets or API routes.
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "content-studio",
+      "database_id": "YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "content-studio-media"
+    }
+  ],
+  "vars": {
+    // Configure these values from Cloudflare Zero Trust > Access > Applications.
+    "ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com",
+    "ACCESS_AUD": "YOUR_CLOUDFLARE_ACCESS_AUD",
+    "OWNER_EMAIL": "YOUR_OWNER_EMAIL",
+    "CREATOR_TIMEZONE": "Etc/UTC",
+    "SHARE_ORIGIN": "https://studio-share.example.com",
+    "ENABLE_AGENTS_BOARD": "0"
+  },
+  // Web Push and expired share cleanup run every 5 minutes.
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

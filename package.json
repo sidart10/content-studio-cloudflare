@@ -1,0 +1,69 @@
+{
+  "name": "content-studio",
+  "version": "1.0.0",
+  "description": "Self-hosted Content Studio companion app on Cloudflare Workers (Worker + D1 + R2)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "node scripts/build.mjs && wrangler dev",
+    "deploy": "node scripts/build.mjs && wrangler deploy",
+    "deploy:share": "wrangler deploy -c wrangler.share.jsonc",
+    "cf-typegen": "wrangler types"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sidart10/content-studio-cloudflare.git"
+  },
+  "license": "AGPL-3.0-only",
+  "bugs": {
+    "url": "https://github.com/sidart10/content-studio-cloudflare/issues"
+  },
+  "homepage": "https://github.com/sidart10/content-studio-cloudflare#readme",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.8.5",
+    "@cloudflare/workers-types": "^5.20261120.1",
+    "@vitest/runner": "4.1",
+    "@vitest/snapshot": "4.1",
+    "typescript": "^7.0.2",
+    "vitest": "4.1",
+    "wrangler": "^4.165.0"
+  },
+  "type": "module",
+  "cloudflare": {
+    "bindings": {
+      "ACCESS_TEAM_DOMAIN": {
+        "description": "Cloudflare Zero Trust team domain (<team>.cloudflareaccess.com)",
+        "secret": false
+      },
+      "ACCESS_AUD": {
+        "description": "Cloudflare Access Application Audience (AUD) tag for JWT verification",
+        "secret": false
+      },
+      "OWNER_EMAIL": {
+        "description": "Creator login email allowed past Cloudflare Access",
+        "secret": false
+      },
+      "CREATOR_TIMEZONE": {
+        "description": "IANA timezone for notification quiet hours and watchdog schedule (default: Etc/UTC)",
+        "secret": false
+      },
+      "ENABLE_AGENTS_BOARD": {
+        "description": "Set to '1' to enable the optional multi-agent board tab and board-task actions (default: '0')",
+        "secret": false
+      },
+      "VAPID_PUBLIC_KEY": {
+        "description": "Web Push VAPID public key (generate with `node scripts/vapid.mjs`)",
+        "secret": true
+      },
+      "VAPID_PRIVATE_KEY": {
+        "description": "Web Push VAPID private key (generate with `node scripts/vapid.mjs`)",
+        "secret": true
+      },
+      "VAPID_SUBJECT": {
+        "description": "Public https:// URL of your Studio Worker (for Web Push notifications)",
+        "secret": false
+      }
+    }
+  }
+}

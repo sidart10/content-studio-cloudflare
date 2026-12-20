@@ -1,0 +1,24 @@
+<header class="topbar"><div class="lead"></div><div class="inline-title" aria-hidden="true"></div><div class="trail"></div></header>
+<div class="banner" role="alert" hidden></div>
+<main id="main"></main>
+<nav class="tabbar glass" role="tablist" aria-label="Studio"></nav>
+<div class="toast" role="status" aria-live="polite"></div>
+<!-- #43's Make module reports through #status (shown as a toast); #50's Alerts button mounts in the push slot and is
+     opened from the More tab's Alerts row -->
+<div id="status" class="sr" aria-hidden="true"></div>
+<div data-push-slot hidden></div>
+<script type="module">
+  import { start } from "/app/app.js";
+  import "/app/views/inbox.js";
+  import "/app/views/make.js";
+  import "/app/views/ideas.js";
+  import "/app/views/calendar.js";
+  import "/app/views/performance.js";
+  import "/app/views/agent.js";
+  import "/app/views/alerts.js";
+  import "/app/views/team.js";
+  import "/app/views/graph.js";
+  import "/app/views/more.js";
+  start();
+</script>
+<script src="/studio-make.js" defer></script>

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Public half of Studio's short-lived share links (src/share.ts): GET /v/<token>.<ext>
+  // Intentionally not behind Access so publishing APIs (e.g. Instagram Graph) can fetch staged media.
+  // Shares the same R2 bucket as Studio; no D1, no static assets, no secrets. Deploy: npm run deploy:share
+  "name": "content-studio-share",
+  "main": "src/share-worker.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "content-studio-media"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
